@@ -1,0 +1,28 @@
+{
+  "name": "@istaqem/arabic",
+  "version": "0.1.0",
+  "description": "Arabic text helpers: strip diacritics, fold text for search, tell Uthmanic Quran script from ordinary Arabic and split a mixed text into runs for the two fonts. No dependencies.",
+  "license": "MIT",
+  "homepage": "https://github.com/istaqem/packages/tree/main/packages/arabic#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/istaqem/packages.git",
+    "directory": "packages/arabic"
+  },
+  "bugs": "https://github.com/istaqem/packages/issues",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "sideEffects": false,
+  "keywords": [
+    "arabic",
+    "tashkeel",
+    "diacritics",
+    "quran",
+    "uthmani",
+    "search",
+    "text"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

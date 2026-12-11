@@ -1,0 +1,34 @@
+{
+  "name": "@istaqem/prayer",
+  "version": "0.1.0",
+  "description": "Prayer times from our own solar calculation: 15 methods with regional authorities (Algeria, Morocco, Tunisia, France), high-latitude and polar rules, place time zones, Qibla bearing, magnetic declination and alert planning. No React, no native code.",
+  "license": "MIT",
+  "homepage": "https://github.com/istaqem/packages/tree/main/packages/prayer#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/istaqem/packages.git",
+    "directory": "packages/prayer"
+  },
+  "bugs": "https://github.com/istaqem/packages/issues",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "sideEffects": false,
+  "keywords": [
+    "prayer times",
+    "salah",
+    "adhan",
+    "qibla",
+    "islamic",
+    "hijri",
+    "magnetic declination"
+  ],
+  "dependencies": {
+    "@istaqem/hijri": "^0.1.0"
+  },
+  "devDependencies": {
+    "adhan": "^4.4.6"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

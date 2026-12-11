@@ -1,0 +1,45 @@
+# Every check the packages must pass, on every push and pull request.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Formatting
+        run: npm run format:check
+      # Every line, branch and function of every package is covered (100%), or this fails.
+      - name: Unit tests
+        run: npm test -- --ci
+      # Every exported symbol has a doc comment; every package has a README, a description and a licence.
+      - name: Documentation
+        run: npm run docs:check
+      # The copy of each package that goes to npm (compiled JavaScript and type declarations).
+      - name: Build
+        run: npm run build
+      # Each package packed as for npm, installed into an empty project and used from there (CommonJS, ES
+      # modules, strict TypeScript, known results).
+      - name: End to end
+        run: npm run e2e
