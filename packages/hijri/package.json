@@ -1,7 +1,7 @@
 {
   "name": "@istaqem/hijri",
   "version": "0.1.0",
-  "description": "The Umm al-Qura Hijri calendar: Gregorian to Hijri and back, month lengths, a sighting adjustment, month names in five languages and the dates of the Islamic year. No dependencies.",
+  "description": "The Umm al-Qura Hijri calendar: Gregorian to Hijri and back with a sighting adjustment, date arithmetic, calendar grids, formatting and parsing in five languages, the dates of the Islamic year and Ramadan helpers. No dependencies.",
   "license": "MIT",
   "homepage": "https://github.com/istaqem/packages/tree/main/packages/hijri#readme",
   "repository": {
@@ -19,7 +19,9 @@
     "umm al-qura",
     "ramadan",
     "eid",
-    "date converter"
+    "date converter",
+    "calendar grid",
+    "hijri date format"
   ],
   "publishConfig": {
     "access": "public"

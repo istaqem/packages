@@ -1,4 +1,3 @@
-import { type Place, qiblaBearing } from '@istaqem/prayer';
 import { type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 
 import { textStyle } from './theme';
@@ -12,12 +11,15 @@ const FILL: ViewStyle = { position: 'absolute', top: 0, bottom: 0, left: 0, righ
 
 /** The props of {@link QiblaArrow}. */
 export interface QiblaArrowProps {
-  /** Where the user is: only `latitude` and `longitude` are read. */
-  place: Pick<Place, 'latitude' | 'longitude'>;
   /**
-   * Where the top of the phone points, in degrees clockwise from true north (a compass reading plus
-   * `magneticDeclination` of `@istaqem/prayer`). Given, the dial turns with the phone and the arrow points at the
-   * Kaaba in the room. Left out, north is at the top, as on a map.
+   * The direction of the Kaaba from where the user is, in degrees clockwise from true north: what
+   * `qiblaBearing(place)` of `@istaqem/prayer` returns (105.4 in Algiers).
+   */
+  bearing: number;
+  /**
+   * Where the top of the phone points, in degrees clockwise from true north (a compass reading plus the magnetic
+   * declination of the place). Given, the dial turns with the phone and the arrow points at the Kaaba in the
+   * room. Left out, north is at the top, as on a map.
    */
   heading?: number | null;
   /** The dial's width and height, in points. Default: 160. */
@@ -37,16 +39,23 @@ export interface QiblaArrowProps {
 }
 
 /**
- * An arrow to the Kaaba on a round dial with a red north mark, and the bearing written under it. Drawn with
- * plain views. The arrow is in the theme's gold, and turns to the accent colour within 5° of the Qibla. The
- * component reads no sensor: pass the compass heading you get from your platform.
+ * An arrow to the Kaaba on a round dial with a red north mark, and the bearing written under it.
  *
+ * @param props See {@link QiblaArrowProps}.
+ * @returns A `View` drawn with plain views, read by a screen reader as one picture ("Qibla 105°"). The arrow is
+ *   in the theme's gold, and turns to the accent colour within 5° of the Qibla.
+ * @remarks The component reads no sensor and does no geometry: pass the bearing of the Qibla for the user's
+ *   place, and the compass heading you get from your platform. Both are from true north: a raw magnetometer
+ *   heading is from magnetic north, and without the place's declination the arrow is off by that much (several
+ *   degrees in many countries).
  * @example
- * <QiblaArrow place={{ latitude: 36.7538, longitude: 3.0588 }} />
- * <QiblaArrow place={place} heading={trueHeading} size={220} />
+ * ```tsx
+ * <QiblaArrow bearing={105.4} />
+ * <QiblaArrow bearing={qiblaBearing(place)} heading={trueHeading} size={220} />
+ * ```
  */
 export function QiblaArrow({
-  place,
+  bearing,
   heading,
   size = 160,
   formatBearing = (degrees) => `${Math.round(degrees)}°`,
@@ -58,7 +67,6 @@ export function QiblaArrow({
 }: QiblaArrowProps) {
   const theme = useTheme();
   const { colors } = theme;
-  const bearing = qiblaBearing(place);
   const turned = heading ?? 0;
   // The short way round: 359° and 1° are 2° apart.
   const facing = heading != null && Math.abs(((bearing - heading + 540) % 360) - 180) < FACING;

@@ -262,9 +262,13 @@ describe('a verse and a whole surah', () => {
       hizb: 5,
       quarter: 17,
       quarterInHizb: 1,
+      manzil: 1,
+      ruku: 35,
+      page: 42,
       startsJuz: false,
       startsHizb: false,
       startsQuarter: false,
+      startsPage: false,
       sajdah: false,
     });
     expect(versePosition(2, 253)).toMatchObject({ juz: 3, startsJuz: true, startsHizb: true, startsQuarter: true });

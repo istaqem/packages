@@ -18,7 +18,8 @@ Documentation, with a reference for every export and a playground: **<https://is
 | [`@istaqem/store`](packages/store)     | A tiny external store for React and React Native, with optional saving to AsyncStorage                       | [store](https://istaqem.com/developers/store/)     |
 | [`@istaqem/ui`](packages/ui)           | React Native components for prayer times, the Hijri date, tajweed text and the Qibla, with a theme           | [ui](https://istaqem.com/developers/ui/)           |
 
-The first five are plain TypeScript with no third-party dependencies. `@istaqem/store` and `@istaqem/ui` name
+Every package stands alone: none depends on another, so you install only the one you need and pass values between
+them yourself when you use several. The first five are plain TypeScript with no third-party dependencies. `@istaqem/store` and `@istaqem/ui` name
 React (and React Native) as peer dependencies. Each package has its own README and licence file; start with the
 [getting started guide](packages/guides/getting-started.md).
 
@@ -53,7 +54,7 @@ npm install
 | `npm run e2e`        | Packs each build, installs it into an empty project and uses it from there (CommonJS, ES modules, strict TypeScript) |
 
 `npm test -- packages/hijri` runs one package's tests (the coverage floor then fails, since the others were not
-run: add `--coverage=false`). `npm run build prayer` builds one package and the packages it uses.
+run: add `--coverage=false`). `npm run build prayer` builds one package.
 
 The same checks run on every push and pull request ([`.github/workflows/checks.yml`](.github/workflows/checks.yml)).
 

@@ -1,30 +1,35 @@
-import type { TajweedRule } from '@istaqem/tajweed';
 import type { TextStyle } from 'react-native';
+
+import type { TajweedRule } from './types';
 
 /** The colour roles every component draws with. Any CSS colour string React Native accepts. */
 export interface ThemeColors {
   /** Your screen behind the components. They never paint it themselves: it is here for you to read. */
   background: string;
-  /** The surface of a card: the prayer list, the Qibla dial. */
+  /** The surface of a card: the prayer list, the Qibla dial, {@link Card}. */
   card: string;
   /** The line around a card (`'transparent'` for none). */
   cardBorder: string;
-  /** Main text: prayer names and times, the verse, the legend. */
+  /** Main text: prayer names and times, the verse, the legend, the days of the month grid, the tasbih count. */
   text: string;
   /** Quieter text: the Hijri date, sunrise in the prayer list, the Qibla bearing. */
   textSecondary: string;
-  /** The faintest marks: the east, south and west ticks of the Qibla dial. */
+  /** The faintest marks: the east, south and west ticks of the Qibla dial, the weekday letters of the month grid, the unlit beads of the tasbih ring. */
   textTertiary: string;
-  /** The hairline between the rows of the prayer list, and the rim of the Qibla dial. */
+  /** The hairline between the rows of the prayer list, the rim of the Qibla dial, {@link Divider}. */
   separator: string;
+  /** A faint wash behind quiet shapes: the track of {@link ProgressBar}. */
+  fill: string;
   /** Your brand colour: the next-prayer card, the next prayer's name and time in the list, the Qibla needle once you face it. */
   accent: string;
-  /** A light wash of the accent, behind the next prayer's row. */
+  /** A light wash of the accent, behind the next prayer's row and behind the number of {@link SurahBadge}. */
   accentSoft: string;
   /** Text and marks drawn on the accent (the next-prayer card). */
   onAccent: string;
-  /** The second highlight: the Qibla needle while you are turned away from it. */
+  /** The second highlight: the Qibla needle while you are turned away from it, the verse marker, the marked days of the month grid. */
   gold: string;
+  /** A light wash of the gold, behind the marked days of the month grid and the gold {@link SurahBadge}. */
+  goldSoft: string;
   /** The north mark of the Qibla dial. */
   danger: string;
 }
@@ -63,8 +68,12 @@ export interface ThemeTypography {
   fontSize: {
     /** The small heading of the next-prayer card. */
     caption: number;
-    /** The Hijri date, the tajweed legend, the Qibla bearing. */
+    /** The Hijri date, the tajweed legend, the Qibla bearing, the second line of a surah row. */
     footnote: number;
+    /** The words under the tasbih count, the number in a surah badge. */
+    subheadline: number;
+    /** The days of the month grid. */
+    callout: number;
     /** Rows of the prayer list, the time on the next-prayer card. */
     body: number;
     /** The prayer's name on the next-prayer card. */
@@ -93,8 +102,10 @@ export interface Theme {
   tajweed: Record<TajweedRule, string>;
   /** Corner radii, in points. */
   radii: {
-    /** Cards: the prayer list and the next-prayer card. */
+    /** Cards: the prayer list, the next-prayer card, {@link Card}. */
     card: number;
+    /** Small shapes: a day of the month grid. */
+    cell: number;
   };
   /** Distances, in points. */
   spacing: {
@@ -121,10 +132,10 @@ export type ThemeOverride = DeepPartial<Theme>;
 const typography: ThemeTypography = {
   fontFamily: {},
   fontWeight: { regular: '400', medium: '600', bold: '700' },
-  fontSize: { caption: 12, footnote: 13, body: 17, title: 22, display: 40, quran: 26 },
+  fontSize: { caption: 12, footnote: 13, subheadline: 15, callout: 16, body: 17, title: 22, display: 40, quran: 26 },
   lineHeight: { text: 1.35, quran: 1.9 },
 };
-const radii = { card: 20 };
+const radii = { card: 20, cell: 10 };
 const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20 };
 
 /** The default light theme: Istaqem's Classic look, emerald and gold on white cards, in the system font. */
@@ -138,10 +149,12 @@ export const lightTheme: Theme = {
     textSecondary: 'rgba(60,60,67,0.6)',
     textTertiary: 'rgba(60,60,67,0.3)',
     separator: 'rgba(60,60,67,0.18)',
+    fill: 'rgba(120,120,128,0.12)',
     accent: '#0B7A5E',
     accentSoft: 'rgba(11,122,94,0.12)',
     onAccent: '#FFFFFF',
     gold: '#B8860B',
+    goldSoft: 'rgba(184,134,11,0.14)',
     danger: '#FF3B30',
   },
   // The key of the printed tajweed mushafs.
@@ -170,10 +183,12 @@ export const darkTheme: Theme = {
     textSecondary: 'rgba(235,235,245,0.6)',
     textTertiary: 'rgba(235,235,245,0.3)',
     separator: 'rgba(84,84,88,0.6)',
+    fill: 'rgba(120,120,128,0.24)',
     accent: '#34C79A',
     accentSoft: 'rgba(52,199,154,0.16)',
     onAccent: '#00261B',
     gold: '#E3B341',
+    goldSoft: 'rgba(227,179,65,0.16)',
     danger: '#FF453A',
   },
   tajweed: {
@@ -207,18 +222,45 @@ function merge<T extends object>(base: T, changes: object): T {
  * @param base The theme to start from. Default: {@link darkTheme} when `overrides.scheme` is `'dark'`,
  *   {@link lightTheme} otherwise.
  * @returns A new theme. Neither argument is modified.
+ * @remarks Call it once, outside your components (or in `useMemo`), and hand the result to {@link ThemeProvider}:
+ *   a theme made anew on every render makes everything under the provider draw again. A new `accent` does not
+ *   change `accentSoft` or `onAccent` by itself: set the three together. For a few changes you do not need it at
+ *   all: `ThemeProvider` takes the changes as they are.
  * @example
+ * ```ts
  * const emerald = createTheme({ colors: { accent: '#047857', accentSoft: 'rgba(4,120,87,0.12)' } });
+ * emerald.colors.accent; // → "#047857"
+ * emerald.colors.card; // → "#FFFFFF"
  * const emeraldNight = createTheme({ scheme: 'dark', colors: { accent: '#34D399' } });
+ * emeraldNight.colors.card; // → "#1C1C1E"
  * const rounder = createTheme({ radii: { card: 28 } }, emerald);
+ * rounder.radii.card; // → 28
+ * ```
  */
 export function createTheme(overrides: ThemeOverride, base: Theme = overrides.scheme === 'dark' ? darkTheme : lightTheme): Theme {
   return merge(base, overrides);
 }
 
 /**
- * The text style of one size and emphasis in a theme (not exported from the package). `script` picks the font
- * slot: interface text, Arabic interface text or Quran text.
+ * The text style of one size and emphasis in a theme: the font, its weight, the size and the line height, as the
+ * components of this package set their own text.
+ *
+ * @param theme The theme, from {@link useTheme}.
+ * @param size The size, by its name in `theme.typography.fontSize`.
+ * @param weight The emphasis. Default: `'regular'`.
+ * @param script The font slot: `'text'` for interface text, `'arabic'` for Arabic interface text, `'quran'` for
+ *   Quran text (which also takes the taller Quran line). Default: `'text'`.
+ * @returns A style for a React Native `Text`: `fontWeight`, `fontSize`, `lineHeight`, and `fontFamily` when the
+ *   theme names one. No colour: add `theme.colors.text` or another role yourself.
+ * @remarks Use it for text of your own that must sit beside the package's components and match them. For
+ *   ordinary cases {@link Title} is shorter: it calls this and adds the colour. Do not pass `'quran'` for Arabic
+ *   interface words: they would take the Quran font and its tall line.
+ * @example
+ * ```ts
+ * textStyle(lightTheme, 'body'); // → { fontWeight: '400', fontSize: 17, lineHeight: 23 }
+ * textStyle(lightTheme, 'title', 'medium'); // → { fontWeight: '600', fontSize: 22, lineHeight: 30 }
+ * textStyle(lightTheme, 'quran', 'regular', 'quran'); // → { fontWeight: '400', fontSize: 26, lineHeight: 50 }
+ * ```
  */
 export function textStyle(
   theme: Theme,

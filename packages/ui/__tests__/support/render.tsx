@@ -47,6 +47,11 @@ export function styleOf(instance: TestInstance): ViewStyle & TextStyle {
   return StyleSheet.flatten(instance.props.style) ?? {};
 }
 
+/** Presses a button (a `Pressable`), as a tap does. */
+export function press(instance: TestInstance) {
+  act(() => instance.props.onClick({ stopPropagation: () => {}, nativeEvent: {} }));
+}
+
 /** Renders an element and gives back what to look at. */
 export function render(element: ReactElement) {
   const root = createRoot();

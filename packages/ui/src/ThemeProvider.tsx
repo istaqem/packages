@@ -35,14 +35,22 @@ export interface ThemeProviderProps {
 const DEFAULTS = { light: lightTheme, dark: darkTheme };
 
 /**
- * Gives a theme to every component of this package below it. Optional: without one the components wear
- * {@link lightTheme} or {@link darkTheme}, following the phone. Providers nest: an inner one changes the theme
- * for its own part of the screen.
+ * Gives a theme to every component of this package below it.
  *
+ * @param props See {@link ThemeProviderProps}.
+ * @returns Its children, unchanged, with the theme in force for them.
+ * @remarks Optional: without one the components wear {@link lightTheme} or {@link darkTheme}, following the
+ *   phone. Providers nest: an inner one changes the theme for its own part of the screen. The mistake to avoid
+ *   is writing the theme inline (`theme={{ colors: … }}` inside a component that renders often): a new object
+ *   each time makes everything below draw again. Keep it in a constant or in `useMemo`.
  * @example
- * <ThemeProvider theme={{ light: { colors: { accent: '#047857' } }, dark: { colors: { accent: '#34D399' } } }}>
+ * ```tsx
+ * const brand = { light: { colors: { accent: '#047857' } }, dark: { colors: { accent: '#34D399' } } };
+ *
+ * <ThemeProvider theme={brand}>
  *   <PrayerTimesList times={day.times} next={next.key} />
  * </ThemeProvider>
+ * ```
  */
 export function ThemeProvider({ theme, children }: ThemeProviderProps) {
   const inherited = useContext(ThemeContext);
@@ -56,14 +64,19 @@ export function ThemeProvider({ theme, children }: ThemeProviderProps) {
 }
 
 /**
- * The theme in force where the component is: the nearest {@link ThemeProvider}'s, or without one
- * {@link lightTheme} or {@link darkTheme}, following the phone's colour scheme.
+ * The theme in force where the component is.
  *
+ * @returns The nearest {@link ThemeProvider}'s theme, or without one {@link lightTheme} or {@link darkTheme},
+ *   following the phone's colour scheme.
+ * @remarks A hook: call it inside a component. Use it to paint what the package does not: the screen behind the
+ *   cards, your own buttons. For text, {@link Title} and {@link textStyle} already read it.
  * @example
+ * ```tsx
  * function Screen({ children }: { children: ReactNode }) {
  *   const { colors, spacing } = useTheme();
  *   return <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg }}>{children}</View>;
  * }
+ * ```
  */
 export function useTheme(): Theme {
   const provided = useContext(ThemeContext);

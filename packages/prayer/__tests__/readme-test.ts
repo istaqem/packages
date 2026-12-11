@@ -1,26 +1,52 @@
 /**
  * The examples of README.md, run: what the README says a call returns is what it returns. Change the two together.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import * as api from '../src';
 import {
   ALERT_PRAYERS,
   alertBudget,
   type CalcSettings,
+  cardinalLabel,
   computeDay,
   computeDayOn,
+  computeDays,
+  computeMonth,
   currentAndNext,
+  currentWindow,
   defaultMethodFor,
+  describeMethod,
   distanceToKaaba,
+  fastingTimes,
+  imsakTime,
   iqamaWindow,
+  isFacing,
+  isInPrayerWindow,
   isJumuah,
+  isValidSettings,
+  listMethods,
   magneticDeclination,
   METHOD_RULES,
+  methodName,
   METHODS,
+  minutesUntil,
+  nextPrayer,
+  nightParts,
   OFFSET_LIMIT,
   parseCoordinate,
   placeToday,
   planPrayerAlerts,
   PRAYERS,
+  progressBetween,
   qiblaBearing,
+  turnTo,
+  settingsProblems,
+  smoothHeading,
+  sunPositionAt,
+  sunTimesOn,
+  trueHeading,
   validCoordinates,
   zoneMidnight,
   zoneOffset,
@@ -196,5 +222,101 @@ describe('README: how it is checked', () => {
     expect(Math.min(...GRID_PLACES.map((place) => place.latitude))).toBeLessThan(-77);
     expect(Math.max(...GRID_PLACES.map((place) => place.latitude))).toBeGreaterThan(78);
     expect(new Set(GRID_PLACES.map((place) => place.name)).size).toBe(46);
+  });
+});
+
+describe('README: timetables, the night and the fast', () => {
+  test('a month and a week', () => {
+    const december = computeMonth(algiers, settings, 2026, 12);
+    expect([december.length, clock(december[0].times.fajr), clock(december[30].times.fajr)]).toEqual([31, '06:10', '06:27']);
+    expect(computeDays(algiers, settings, { year: 2026, month: 12, day: 29 }, 7)[6].ymd).toEqual({ year: 2027, month: 1, day: 4 });
+  });
+
+  test('a day of fasting, and a night from two times', () => {
+    const fast = fastingTimes(computeDayOn(algiers, settings, { year: 2026, month: 2, day: 19 }));
+    expect([clock(fast.imsak), clock(fast.fajr), clock(fast.iftar), fast.duration / 60_000]).toEqual(['05:55', '06:05', '18:35', 750]);
+    expect(clock(imsakTime(fast.fajr, 15))).toBe('05:50');
+    const night = nightParts(new Date('2026-12-05T16:34:00Z'), new Date('2026-12-06T05:14:00Z'));
+    expect([night.midnight.toISOString(), night.lastThird.toISOString()]).toEqual(['2026-12-05T22:54:00.000Z', '2026-12-06T01:01:00.000Z']);
+  });
+});
+
+describe('README: now', () => {
+  test('the window, the next prayer and the time left', () => {
+    const at = new Date('2026-12-05T13:00:00+01:00');
+    const day = computeDayOn(algiers, settings, DEC5);
+    const window = currentWindow(algiers, settings, at);
+    expect([window.key, clock(window.start), clock(window.end), window.remaining / 60_000]).toEqual(['dhuhr', '12:40', '15:13', 133]);
+    expect(nextPrayer(algiers, settings, new Date('2026-12-05T07:00:00+01:00'))?.key).toBe('dhuhr');
+    const afterIsha = nextPrayer(algiers, settings, new Date('2026-12-05T22:00:00+01:00'));
+    expect(afterIsha && [afterIsha.key, afterIsha.time.toISOString()]).toEqual([
+      'fajr',
+      new Date('2026-12-06T06:14:00+01:00').toISOString(),
+    ]);
+    expect(minutesUntil(day.times.asr, at)).toBe(133);
+    expect(progressBetween(day.times.dhuhr, day.times.asr, at).toFixed(2)).toBe('0.13');
+    expect(isInPrayerWindow('dhuhr', day, at)).toBe(true);
+  });
+});
+
+describe('README: methods described, settings checked', () => {
+  test('describeMethod, listMethods and methodName', () => {
+    expect(describeMethod('UmmAlQura')).toMatchObject({
+      id: 'UmmAlQura',
+      name: 'Umm al-Qura, Makkah',
+      regions: ['SA'],
+      fajrAngle: 18.5,
+      ishaAngle: null,
+      ishaInterval: 90,
+      ramadanIshaInterval: 120,
+    });
+    expect(listMethods('fr')[0].name).toBe('Algérie (Ministère des Affaires religieuses)');
+    expect(methodName('Turkey', 'ar')).toBe('رئاسة الشؤون الدينية، تركيا');
+  });
+
+  test('isValidSettings and settingsProblems', () => {
+    expect(isValidSettings({ method: 'Karachi', madhab: 'hanafi', highLatitude: 'auto' })).toBe(true);
+    expect(settingsProblems({ method: 'Tehran', madhab: 'shafi', highLatitude: 'auto' })).toEqual([
+      { field: 'method', message: 'Unknown calculation method: Tehran' },
+    ]);
+  });
+});
+
+describe('README: a compass, and the sun', () => {
+  test('turning to the Qibla', () => {
+    const declination = magneticDeclination(algiers.latitude, algiers.longitude, new Date('2026-12-05T12:00:00Z'));
+    const bearing = qiblaBearing(algiers);
+    const heading = trueHeading(88, declination);
+    expect(heading.toFixed(2)).toBe('90.16');
+    expect(turnTo(bearing, heading).toFixed(2)).toBe('15.25');
+    expect(isFacing(bearing, heading)).toBe(false);
+    expect(isFacing(bearing, bearing + 4)).toBe(true);
+    expect([cardinalLabel(bearing), cardinalLabel(bearing, 'ar')]).toEqual(['E', 'ق']);
+    expect(smoothHeading(smoothHeading(null, 358), 4).heading.toFixed(1)).toBe('0.1');
+  });
+
+  test('the sun over Algiers', () => {
+    const sun = sunTimesOn(algiers, DEC5);
+    expect([sun.sunrise.toISOString(), sun.noon.toISOString(), sun.sunset.toISOString()]).toEqual([
+      '2026-12-05T06:45:10.000Z',
+      '2026-12-05T11:38:21.000Z',
+      '2026-12-05T16:31:21.000Z',
+    ]);
+    expect((sun.dayLength / 3_600_000).toFixed(2)).toBe('9.77');
+    const sky = sunPositionAt(algiers, sun.noon);
+    expect([sky.altitude.toFixed(2), sky.azimuth.toFixed(1)]).toEqual(['30.85', '180.0']);
+  });
+});
+
+describe('README: what is inside', () => {
+  test('the table names every function the package exports, and nothing else', () => {
+    const readme = readFileSync(join(__dirname, '../README.md'), 'utf8');
+    const table = readme.slice(readme.indexOf('## What is inside'), readme.indexOf('## How it is checked'));
+    const listed = [...table.matchAll(/`(\w+)`/g)].map((match) => match[1]).sort();
+    const exported = Object.entries(api)
+      .filter(([, value]) => typeof value === 'function')
+      .map(([name]) => name)
+      .sort();
+    expect(listed).toEqual(exported);
   });
 });

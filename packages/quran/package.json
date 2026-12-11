@@ -1,7 +1,7 @@
 {
   "name": "@istaqem/quran",
   "version": "0.1.0",
-  "description": "Facts about the Quran's structure in the Madani mushaf (Hafs): the 114 surahs and their verse counts, juz, hizb and quarter boundaries, and prostration verses. Plain TypeScript, no dependencies.",
+  "description": "The structure and navigation of the Quran in the Madani mushaf (Hafs): surahs and their names, verse references and ranges, juz, hizb, quarters, manzil, ruku, the 604 pages, prostration verses, order of revelation and reading plans. Plain TypeScript, no dependencies, no Quran text.",
   "license": "MIT",
   "homepage": "https://github.com/istaqem/packages/tree/main/packages/quran#readme",
   "repository": {
@@ -20,6 +20,9 @@
     "juz",
     "hizb",
     "mushaf",
+    "page",
+    "khatma",
+    "reading-plan",
     "hafs",
     "metadata"
   ],

@@ -54,6 +54,12 @@ function formatter(zone: string): Intl.DateTimeFormat | null {
  * The phone's zone name, read each time (it changes when the phone travels).
  *
  * @returns The IANA name ("Africa/Algiers"), or `undefined` where Intl cannot say.
+ * @remarks For a place set from the phone's own position, where the phone's zone is the place's. For a city the
+ *   user picked, store the city's zone in `Place.timeZone` instead: the phone may be somewhere else.
+ * @example
+ * ```ts
+ * deviceTimeZone(); // → 'Africa/Algiers' on a phone set to Algiers time
+ * ```
  */
 export function deviceTimeZone(): string | undefined {
   try {
@@ -63,7 +69,20 @@ export function deviceTimeZone(): string | undefined {
   }
 }
 
-/** True when `zone` is a zone name this phone knows ("Asia/Riyadh"). The answer is remembered for each name. */
+/**
+ * Whether a zone name is one this phone knows ("Asia/Riyadh"). The answer is remembered for each name.
+ *
+ * @param zone An IANA zone name, or nothing.
+ * @returns True for a name `Intl.DateTimeFormat` accepts. Never throws.
+ * @remarks Check a zone that comes from saved data or a server before giving it to `Intl` or
+ *   `toLocaleTimeString`, which throw on a name they do not know. Older devices lack recently renamed zones.
+ * @example
+ * ```ts
+ * isValidZone('Asia/Riyadh'); // → true
+ * isValidZone('Mars/Olympus'); // → false
+ * isValidZone(undefined); // → false
+ * ```
+ */
 export function isValidZone(zone: string | undefined | null): zone is string {
   return !!zone && formatter(zone) !== null;
 }
@@ -71,7 +90,16 @@ export function isValidZone(zone: string | undefined | null): zone is string {
 /**
  * Minutes the zone is ahead of UTC at an instant (Paris in winter: 60, New York in winter: −300).
  *
+ * @param date The instant: the offset changes with summer time.
+ * @param zone IANA zone name.
  * @returns The offset, or null when the zone is unknown or the Date invalid.
+ * @remarks The sign is the opposite of JavaScript's `getTimezoneOffset()`, which is positive west of Greenwich.
+ * @example
+ * ```ts
+ * zoneOffset(new Date('2026-07-01T12:00:00Z'), 'Europe/Paris'); // → 120
+ * zoneOffset(new Date('2026-01-01T12:00:00Z'), 'America/New_York'); // → -300
+ * zoneOffset(new Date('2026-01-01T12:00:00Z'), 'Mars/Olympus'); // → null
+ * ```
  */
 export function zoneOffset(date: Date, zone: string): number | null {
   const f = formatter(zone);
@@ -88,6 +116,15 @@ export function zoneOffset(date: Date, zone: string): number | null {
  *
  * @param date The instant.
  * @param zone IANA zone name. Missing or unknown: the phone's own clock.
+ * @returns The year, month, day, hour, minute and day of the week that clock shows.
+ * @remarks For logic that depends on the place's clock ("is it Friday there", "is it past 20:00 there"). To show
+ *   a time, format the Date with `Intl.DateTimeFormat` and the zone instead. The month is 1 to 12 and the weekday
+ *   0 for Sunday.
+ * @example
+ * ```ts
+ * zoneParts(new Date('2026-12-05T22:30:00Z'), 'Asia/Riyadh');
+ * // → { year: 2026, month: 12, day: 6, hour: 1, minute: 30, weekday: 0 }
+ * ```
  */
 export function zoneParts(date: Date, zone?: string): ZoneParts {
   const offset = zone ? zoneOffset(date, zone) : null;
@@ -112,13 +149,38 @@ export function zoneParts(date: Date, zone?: string): ZoneParts {
   };
 }
 
-/** The calendar day an instant falls on in a zone (the phone's own when the zone is missing or unknown). */
+/**
+ * The calendar day an instant falls on in a zone.
+ *
+ * @param date The instant.
+ * @param zone IANA zone name. Missing or unknown: the phone's own clock.
+ * @returns The year, month and day there.
+ * @remarks With a `Place` at hand, `placeToday(place, date)` does the same and checks the zone for you.
+ * @example
+ * ```ts
+ * zoneDay(new Date('2026-12-05T22:30:00Z'), 'Asia/Riyadh'); // → { year: 2026, month: 12, day: 6 }
+ * zoneDay(new Date('2026-12-05T22:30:00Z'), 'America/New_York'); // → { year: 2026, month: 12, day: 5 }
+ * ```
+ */
 export function zoneDay(date: Date, zone?: string): Ymd {
   const { year, month, day } = zoneParts(date, zone);
   return { year, month, day };
 }
 
-/** The calendar day `days` after another (before it when negative), across months, years and leap days. */
+/**
+ * The calendar day a number of days after another, across months, years and leap days.
+ *
+ * @param ymd The day to start from.
+ * @param days Days to add: negative to go back.
+ * @returns The new day. The one passed in is not changed.
+ * @remarks The safe way to step through days: no clock is involved, so a summer-time change cannot make a day
+ *   repeat or go missing, as it can when you add 24 hours to a Date.
+ * @example
+ * ```ts
+ * shiftYmd({ year: 2026, month: 12, day: 31 }, 1); // → { year: 2027, month: 1, day: 1 }
+ * shiftYmd({ year: 2028, month: 3, day: 1 }, -1); // → { year: 2028, month: 2, day: 29 }
+ * ```
+ */
 export function shiftYmd(ymd: Ymd, days: number): Ymd {
   const d = new Date(Date.UTC(ymd.year, ymd.month - 1, ymd.day + days));
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
@@ -127,12 +189,35 @@ export function shiftYmd(ymd: Ymd, days: number): Ymd {
 /**
  * A calendar day as a Date at the phone's local noon with the same year, month and day: what date pickers,
  * `formatDate` (weekday, month name) and the Hijri converter expect.
+ *
+ * @param ymd The calendar day.
+ * @returns A Date whose `getFullYear()`, `getMonth() + 1` and `getDate()` are that day's, at 12:00 on the phone.
+ * @remarks It names a day; it is not an instant at the place. Format it without a `timeZone` option (the
+ *   phone's own), or the day can shift. For the instant a day starts at the place, use {@link zoneMidnight}.
+ * @example
+ * ```ts
+ * const date = ymdDate({ year: 2026, month: 12, day: 5 });
+ * [date.getFullYear(), date.getMonth() + 1, date.getDate(), date.getHours()]; // → [2026, 12, 5, 12]
+ * ```
  */
 export function ymdDate(ymd: Ymd): Date {
   return new Date(ymd.year, ymd.month - 1, ymd.day, 12);
 }
 
-/** Whether two calendar days are the same day. */
+/**
+ * Whether two calendar days are the same day.
+ *
+ * @param a One day.
+ * @param b The other.
+ * @returns True when the year, the month and the day are equal.
+ * @remarks Two `Ymd` objects are never `===`: compare them with this, for example to highlight today in a
+ *   timetable.
+ * @example
+ * ```ts
+ * sameYmd({ year: 2026, month: 12, day: 5 }, { year: 2026, month: 12, day: 5 }); // → true
+ * sameYmd({ year: 2026, month: 12, day: 5 }, { year: 2026, month: 12, day: 6 }); // → false
+ * ```
+ */
 export function sameYmd(a: Ymd, b: Ymd) {
   return a.year === b.year && a.month === b.month && a.day === b.day;
 }
@@ -143,6 +228,15 @@ export function sameYmd(a: Ymd, b: Ymd) {
  *
  * @param ymd The calendar day.
  * @param zone IANA zone name. Missing or unknown: the phone's local midnight.
+ * @returns The first instant of that day on the zone's clock.
+ * @remarks For "starts today at the place" limits: the first notification of a day, the reset of a daily
+ *   counter. Not to be confused with `DayTimes.midnight`, the middle of the night between Maghrib and Fajr.
+ * @example
+ * ```ts
+ * zoneMidnight({ year: 2026, month: 12, day: 5 }, 'Asia/Riyadh').toISOString(); // → '2026-12-04T21:00:00.000Z'
+ * // The night the clocks go forward in Paris:
+ * zoneMidnight({ year: 2026, month: 3, day: 29 }, 'Europe/Paris').toISOString(); // → '2026-03-28T23:00:00.000Z'
+ * ```
  */
 export function zoneMidnight(ymd: Ymd, zone?: string): Date {
   if (!zone || !isValidZone(zone)) return new Date(ymd.year, ymd.month - 1, ymd.day);
@@ -165,6 +259,16 @@ export function zoneMidnight(ymd: Ymd, zone?: string): Date {
  *
  * @param zone IANA zone name. Missing or unknown: false.
  * @param now The instant. Default: now.
+ * @returns True when the two clocks show different times at that instant.
+ * @remarks For a note such as "Times shown in Makkah time" under a timetable. Two zones with different names
+ *   and the same offset that day do not differ.
+ * @example
+ * ```ts
+ * // On a phone set to Algiers time (UTC+1):
+ * differsFromDevice('Asia/Riyadh', new Date('2026-12-05T12:00:00Z')); // → true
+ * differsFromDevice('Africa/Lagos', new Date('2026-12-05T12:00:00Z')); // → false: also UTC+1
+ * differsFromDevice(undefined); // → false
+ * ```
  */
 export function differsFromDevice(zone: string | undefined, now = new Date()): boolean {
   if (!zone || !isValidZone(zone)) return false;

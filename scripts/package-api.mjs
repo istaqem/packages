@@ -3,7 +3,8 @@
 // its kind, a readable signature, its doc comment and its @param / @returns / @example tags.
 //
 //   node scripts/package-api.mjs               the whole description, as JSON
-//   node scripts/package-api.mjs --check       lists every exported symbol without a doc comment and every package
+//   node scripts/package-api.mjs --check       lists every exported symbol without a doc comment, every function
+//                                              without an @example, every package that depends on another, and every package
 //                                              without a README, a description or a licence; exits 1 if there are any
 //   node scripts/package-api.mjs --check --json   the same list as JSON (the exit code is the same)
 //
@@ -338,6 +339,8 @@ function reader(ts, checker) {
  * What the packages still lack before their documentation is complete:
  *   undocumented  exported symbols without a doc comment: [{ package, name, kind, file, line }]
  *   incomplete    packages without a README, a description or a licence: [{ package, missing: ['readme', …] }]
+ *   unexampled    exported functions (components included) without an @example: the same shape as undocumented
+ *   dependent     packages that depend on another package of this folder: [{ package, on: ['@istaqem/…'] }]
  */
 export function checkPackages(packages = extractPackages()) {
   const undocumented = packages.flatMap((p) =>
@@ -351,13 +354,33 @@ export function checkPackages(packages = extractPackages()) {
       missing: [!p.readme && 'readme', !p.description && 'description', !p.license && 'licence'].filter(Boolean),
     }))
     .filter((p) => p.missing.length);
-  return { ok: !undocumented.length && !incomplete.length, undocumented, incomplete };
+  const unexampled = packages.flatMap((p) =>
+    p.exports
+      .filter((s) => s.kind === 'function' && s.documented && !s.examples.length)
+      .map((s) => ({ package: p.name, name: s.name, kind: s.kind, file: `packages/${p.dir}/${s.file}`, line: s.line })),
+  );
+  const names = new Set(packages.map((p) => p.name));
+  const dependent = packages
+    .map((p) => ({
+      package: p.name,
+      on: Object.keys({ ...p.dependencies, ...p.peerDependencies }).filter((d) => names.has(d)),
+    }))
+    .filter((p) => p.on.length);
+  return {
+    ok: !undocumented.length && !incomplete.length && !unexampled.length && !dependent.length,
+    undocumented,
+    incomplete,
+    unexampled,
+    dependent,
+  };
 }
 
 /** The check as lines of text, one per problem (empty when there is none). */
-export function checkReport({ undocumented, incomplete }) {
+export function checkReport({ undocumented, incomplete, unexampled = [], dependent = [] }) {
   return [
     ...incomplete.map((p) => `${p.package}: no ${p.missing.join(', no ')}`),
+    ...dependent.map((p) => `${p.package}: depends on ${p.on.join(', ')} (packages are independent)`),
+    ...unexampled.map((s) => `${s.package}: ${s.kind} ${s.name} has no @example (${s.file}:${s.line})`),
     ...undocumented.map((s) => `${s.package}: ${s.kind} ${s.name} has no doc comment (${s.file}:${s.line})`),
   ];
 }
@@ -369,11 +392,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const result = checkPackages(packages);
     if (args.includes('--json')) console.log(JSON.stringify(result, null, 2));
     else if (result.ok)
-      console.log(`${packages.length} packages, ${packages.reduce((n, p) => n + p.exports.length, 0)} exported symbols: all documented.`);
+      console.log(
+        `${packages.length} packages, ${packages.reduce((n, p) => n + p.exports.length, 0)} exported symbols: all documented, every function with an example, no package depending on another.`,
+      );
     else {
       const lines = checkReport(result);
       console.error(
-        `${lines.join('\n')}\n\n${result.undocumented.length} exported symbol(s) without a doc comment, ${result.incomplete.length} package(s) incomplete.`,
+        `${lines.join('\n')}\n\n${result.undocumented.length} exported symbol(s) without a doc comment, ${result.unexampled.length} function(s) without an example, ${result.incomplete.length} package(s) incomplete, ${result.dependent.length} package(s) depending on another.`,
       );
     }
     process.exitCode = result.ok ? 0 : 1;

@@ -1,16 +1,16 @@
-import { type PrayerKey, PRAYERS } from '@istaqem/prayer';
 import { type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 
 import { formatClock } from './format';
 import { directionOf, type LabelLang, PRAYER_NAMES } from './labels';
 import { textStyle } from './theme';
 import { useTheme } from './ThemeProvider';
+import { type PrayerKey, PRAYERS } from './types';
 
 /** The props of {@link PrayerTimesList}. */
 export interface PrayerTimesListProps {
-  /** The day's six times: `times` of `computeDay` or `computeDayOn` (`@istaqem/prayer`). An Invalid Date reads "—". */
+  /** The day's six times, by prayer: as `computeDay(…).times` of `@istaqem/prayer` returns them. An Invalid Date reads "—". */
   times: Record<PrayerKey, Date>;
-  /** The prayer to highlight: `next.key` of `currentAndNext`. Left out: no row stands out. */
+  /** The prayer to highlight: `currentAndNext(…).next.key`. Left out: no row stands out. */
   next?: PrayerKey | null;
   /** The IANA time zone of the place ("Africa/Algiers"), so the times read on its clock. Default: the phone's. */
   timeZone?: string;
@@ -37,14 +37,21 @@ export interface PrayerTimesListProps {
 }
 
 /**
- * A day's prayer times as a card of six rows, Fajr to Isha, with the next one highlighted. Each row is read
- * as one phrase by a screen reader ("Asr 3:13 PM").
+ * A day's prayer times as a card of six rows, Fajr to Isha, with the next one highlighted.
  *
+ * @param props See {@link PrayerTimesListProps}.
+ * @returns A card `View` with one row per time. Each row is read as one phrase by a screen reader
+ *   ("Asr 3:13 PM"), and the highlighted one is marked as selected.
+ * @remarks The list draws the times it is given: work them out with your prayer-times library. Pass the
+ *   place's `timeZone`, or the times are written on the phone's clock, which is wrong for a place elsewhere.
+ *   For the one prayer to come with a countdown, use {@link NextPrayerCard}.
  * @example
+ * ```tsx
  * const algiers = { latitude: 36.7538, longitude: 3.0588, timeZone: 'Africa/Algiers' };
  * const { today, next } = currentAndNext(algiers, { method: 'algeria', madhab: 'shafi', highLatitude: 'auto' });
  *
  * <PrayerTimesList times={today.times} next={next.key} timeZone={algiers.timeZone} />
+ * ```
  */
 export function PrayerTimesList({
   times,

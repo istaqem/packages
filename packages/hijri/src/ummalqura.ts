@@ -166,9 +166,27 @@ const FIRST_MONTH = 16260;
 /** Modified Julian day 0 as a Julian day number. */
 const JULIAN_OFFSET = 2400000;
 
-/** The first Hijri year of the table: its first day, 1 Muharram 1356, is 14 March 1937. */
+/**
+ * The first Hijri year of the table: its first day, 1 Muharram 1356, is 14 March 1937.
+ *
+ * @example
+ * ```ts
+ * import { FIRST_HIJRI_YEAR } from '@istaqem/hijri';
+ *
+ * FIRST_HIJRI_YEAR; // → 1356
+ * ```
+ */
 export const FIRST_HIJRI_YEAR = 1356;
-/** The last Hijri year of the table: its last day, 30 Dhu al-Hijjah 1500, is 16 November 2077. */
+/**
+ * The last Hijri year of the table: its last day, 30 Dhu al-Hijjah 1500, is 16 November 2077.
+ *
+ * @example
+ * ```ts
+ * import { LAST_HIJRI_YEAR } from '@istaqem/hijri';
+ *
+ * LAST_HIJRI_YEAR; // → 1500
+ * ```
+ */
 export const LAST_HIJRI_YEAR = 1500;
 
 // Whole-number division that rounds towards zero, as the published day arithmetic expects.
@@ -209,6 +227,15 @@ function monthIndex(hy: number, hm: number): number {
  * @param gd Day of the month. The Gregorian date itself is not checked: 31 April is read as 1 May.
  * @returns The Hijri year (`hy`), month (`hm`, 1 for Muharram to 12) and day (`hd`), or `undefined` for a day
  *   outside the table (before 14 March 1937 or after 16 November 2077) and for numbers that are not whole.
+ * @remarks The plain-number form, for code that has no `Date` (a server, a form with three fields). In an app,
+ *   {@link hijriFor} takes a `Date` and the sighting adjustment. The month is counted from 1, not from 0.
+ * @example
+ * ```ts
+ * import { toHijri } from '@istaqem/hijri';
+ *
+ * toHijri(2026, 12, 8); // → { hy: 1448, hm: 6, hd: 28 }
+ * toHijri(1900, 1, 1); // → undefined
+ * ```
  */
 export function toHijri(gy: number, gm: number, gd: number): { hy: number; hm: number; hd: number } | undefined {
   // The day arithmetic below rounds as it goes, so a NaN month would come out as a real-looking date.
@@ -232,6 +259,15 @@ export function toHijri(gy: number, gm: number, gd: number): { hy: number; hm: n
  *   29 days gives the first day of the next month.
  * @returns The Gregorian year (`gy`), month (`gm`, 1 to 12) and day (`gd`), or `undefined` when the year is
  *   outside the table or the month is not 1 to 12.
+ * @remarks The plain-number form of {@link gregorianFor}, which gives a `Date` and takes the sighting
+ *   adjustment. Check a typed date with {@link isValidHijriDate} first.
+ * @example
+ * ```ts
+ * import { toGregorian } from '@istaqem/hijri';
+ *
+ * toGregorian(1448, 9, 1); // → { gy: 2027, gm: 2, gd: 8 }
+ * toGregorian(1501, 1, 1); // → undefined
+ * ```
  */
 export function toGregorian(hy: number, hm: number, hd: number): { gy: number; gm: number; gd: number } | undefined {
   const index = monthIndex(hy, hm);

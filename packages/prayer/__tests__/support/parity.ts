@@ -2,8 +2,6 @@
  * What the parity tests share: the settings and days they sweep, a repeatable source of random numbers, and the
  * comparison of one day worked out by this package and by adhan-js.
  */
-import { toGregorian } from '@istaqem/hijri';
-
 import {
   type CalcSettings,
   computeDayOn,
@@ -16,6 +14,7 @@ import {
   type Ymd,
 } from '../../src';
 import { referenceDayOn } from './adhanReference';
+import { ramadanOf } from './ramadanDates';
 
 export const MADHABS: MadhabId[] = ['shafi', 'hanafi'];
 export const HIGH_LATITUDES: HighLatId[] = ['auto', 'middleofthenight', 'seventhofthenight', 'twilightangle'];
@@ -59,11 +58,8 @@ export const KEY_DAYS: Ymd[] = (() => {
     days.push(sunday(year, 3, -1), sunday(year, 10, -1), sunday(year, 3, 2), sunday(year, 11, 1), sunday(year, 4, 1), sunday(year, 10, 1));
   }
   for (let hijriYear = 1445; hijriYear <= 1452; hijriYear++) {
-    const first = toGregorian(hijriYear, 9, 1);
-    const eid = toGregorian(hijriYear, 10, 1);
-    if (!first || !eid) throw new Error(`No Umm al-Qura date for Ramadan ${hijriYear}`);
-    const ramadan = ymd(first.gy, first.gm, first.gd);
-    const shawwal = ymd(eid.gy, eid.gm, eid.gd);
+    const { first: ramadan, last } = ramadanOf(hijriYear);
+    const shawwal = shiftYmd(last, 1);
     days.push(shiftYmd(ramadan, -1), ramadan, shiftYmd(ramadan, 14), shiftYmd(shawwal, -1), shawwal);
   }
   days.push(ymd(1950, 6, 21), ymd(1999, 12, 31), ymd(2000, 2, 29), ymd(2050, 12, 21), ymd(2076, 7, 4));

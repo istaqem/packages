@@ -1,28 +1,26 @@
 /**
- * Arabic diacritics: harakat, tanwin, shadda, sukun, superscript alif and the Quranic annotation marks. Written as
- * escapes, because editors reorder or drop combining marks typed in a character class. The signs that stand
- * between words stay: the end of ayah (U+06DD), the rub' al-hizb (U+06DE) and the sajdah sign (U+06E9).
+ * The Uthmanic script of the Quran text, and telling it from ordinary Arabic. This file imports nothing, so it
+ * can be loaded on its own.
  */
-const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g;
-/** Latin accents, once `normalize('NFD')` has split them from their letters. */
-const COMBINING = /[\u0300-\u036F]/g;
-const ALEF_WASLA = /\u0671/g;
-
-/**
- * The text without its Arabic diacritics: harakat, tanwin, shadda, sukun, the superscript alif and the Quranic
- * annotation marks (pause signs, small letters). Letters are kept as they are, so a hamza on its seat, the alif
- * wasla, the tatweel and everything that is not Arabic stay.
- */
-export function stripTashkeel(text: string): string {
-  return text.replace(TASHKEEL, '');
-}
 
 /**
  * Whether a text is written in the King Fahd Complex's Uthmanic Hafs script (the Quran text, and adhkar that
- * quote it): its sukun is U+06E1, which other Arabic texts do not use. Such text is drawn with the mushaf font,
- * where its marks (open tanween, pause signs) sit as the Complex designed them.
+ * quote it): its sukun is U+06E1, which other Arabic texts do not use.
  *
- * A few very short verses have no sukun at all and are not recognised on their own.
+ * @param text Any text.
+ * @returns True when the text has the Uthmanic sukun in it. False for ordinary vocalised Arabic, for text
+ *   without Arabic and for the empty string.
+ * @remarks Such text is drawn with the mushaf font, where its marks (open tanween, pause signs) sit as the
+ *   Complex designed them. Use it to choose the font of a whole text; when a text mixes a verse with ordinary
+ *   Arabic, use {@link uthmaniRuns}. A few very short verses have no sukun at all (ٱللَّهُ ٱلصَّمَدُ) and are not
+ *   recognised on their own. It recognises the Complex's encoding (KFGQPC Uthmanic Hafs), not a Quran text in
+ *   another encoding.
+ * @example
+ * ```ts
+ * isUthmani('قُلۡ هُوَ ٱللَّهُ أَحَدٌ'); // → true
+ * isUthmani('قُلْ هُوَ اللَّهُ أَحَدٌ'); // → false
+ * isUthmani('ٱللَّهُ ٱلصَّمَدُ'); // → false
+ * ```
  */
 export function isUthmani(text: string): boolean {
   return text.includes('\u06E1');
@@ -47,14 +45,27 @@ export interface UthmaniRun {
 }
 
 /**
- * Splits a dhikr into runs for the mushaf font and the prose font. Many adhkar quote a verse inside an ordinary
- * supplication: drawn wholly in mushafFont, the prose came out in the mushaf hand and its «،» as a round ayah-like
- * sign. Within each clause, words with Uthmanic marks (and the unmarked words next to them, such as فِي) go to the
- * mushaf font; words with the ordinary sukun on a consonant and all punctuation stay
- * prose. Runs only change at spaces or punctuation, so no word is split (Android shapes each run on its own).
+ * A text cut into runs for the mushaf font and the prose font: the verses it quotes, and everything else.
  *
+ * Many adhkar quote a verse inside an ordinary supplication: drawn wholly in the mushaf font, the prose came out
+ * in the mushaf hand and its «،» as a round ayah-like sign. Within each clause, words with Uthmanic marks (and the
+ * unmarked words next to them, such as فِي) go to the mushaf font; words with the ordinary sukun on a consonant and
+ * all punctuation stay prose. Runs only change at spaces or punctuation, so no word is split (Android shapes each
+ * run on its own).
+ *
+ * @param text A dhikr, a supplication or any Arabic text that may quote the Quran in the Uthmanic script.
  * @returns The runs in reading order: joined, their texts give back `text` exactly, and no two runs in a row
  *   are of the same kind. A text that is not Uthmanic at all is one prose run.
+ * @remarks Draw each run with `run.mushaf ? mushafFont : proseFont` inside one text element. Punctuation, verse
+ *   numbers and the spaces next to prose are always prose. A text that is only verses with their numbers (the
+ *   three Quls) is taken verse by verse, so a verse with no Uthmanic mark of its own is still a verse. It
+ *   depends on {@link isUthmani}, so the limits of that function apply: a short verse without a sukun, quoted
+ *   alone in ordinary text, is not found.
+ * @example
+ * ```ts
+ * uthmaniRuns('أَعْلَمُ أَنَّ ٱللَّهَ عَلَىٰ كُلِّ شَيۡءٖ قَدِيرٞ، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ').map((run) => run.mushaf); // → [false, true, false]
+ * uthmaniRuns('سبحان الله'); // → [{ text: 'سبحان الله', mushaf: false }]
+ * ```
  */
 export function uthmaniRuns(text: string): UthmaniRun[] {
   if (!isUthmani(text)) return [{ text, mushaf: false }];
@@ -100,16 +111,4 @@ export function uthmaniRuns(text: string): UthmaniRun[] {
     flush();
   }
   return runs;
-}
-
-/**
- * Text folded for search: lower case, without Latin accents or Arabic diacritics, with a hamza on a seat read
- * as the seat (أ, إ, آ match ا; ؤ matches و, ئ matches ي), and with the Quran script's alef wasla read as alef
- * (ٱللَّهِ matches الله).
- * Fold both the text and the query, then compare.
- *
- * Other letters with a detachable sign fold too, as Unicode decomposes them: Russian й matches и.
- */
-export function foldForSearch(text: string): string {
-  return stripTashkeel(text.toLowerCase().normalize('NFD').replace(COMBINING, '')).replace(ALEF_WASLA, '\u0627');
 }

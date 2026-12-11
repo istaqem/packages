@@ -21,8 +21,17 @@ export const MIN_ALERT_DAYS = 5;
 /**
  * How many whole days of prayer alerts fit beside the other pending notifications.
  *
+ * @param options What takes up the pending notifications: see the fields.
  * @returns `days` (at least 1, at most {@link DAYS_AHEAD}) and `keepHijri`: whether the Hijri reminders can stay
  *   (they give way when alerts would cover fewer than {@link MIN_ALERT_DAYS} days with them).
+ * @remarks Call it first, then give `days` to {@link planPrayerAlerts}. iOS silently drops what goes past 64
+ *   pending notifications, the nearest ones included, so plan inside the limit; do not schedule and hope.
+ * @example
+ * ```ts
+ * alertBudget({ prayers: 5, early: false, reserved: 3, hijri: 2 }); // → { days: 10, keepHijri: true }
+ * alertBudget({ prayers: 5, early: true, reserved: 6, hijri: 2 }); // → { days: 5, keepHijri: true }
+ * alertBudget({ prayers: 5, early: true, reserved: 13, hijri: 2 }); // → { days: 5, keepHijri: false }
+ * ```
  */
 export function alertBudget({
   prayers,
@@ -67,6 +76,28 @@ const dayId = (d: Ymd) => `${d.year}-${d.month}-${d.day}`;
  * The alerts still to ring over `days` days from today at the place, in order of day, then prayer, the heads-up
  * before its prayer. Starts from yesterday: an Isha after midnight (high latitudes in summer) belongs to the day
  * before. Prayers the sun doesn't give that day (polar day or night) and times already past are left out.
+ *
+ * @param options The place, the settings, the prayers to announce, the heads-up and the days to cover.
+ * @returns The alerts, each with a stable `id`, the instant it rings (`at`) and the prayer's own time.
+ * @throws RangeError for a method or a high-latitude rule that does not exist.
+ * @remarks It plans; it schedules nothing. Hand each entry to your notification library with `id` as the
+ *   identifier, so that planning again replaces the alerts in place and never doubles them. Plan again whenever
+ *   the app opens, the place or the settings change, and from a background task: the plan only reaches `days`
+ *   ahead.
+ * @example
+ * ```ts
+ * const plan = planPrayerAlerts({
+ *   place: { latitude: 36.7538, longitude: 3.0588, timeZone: 'Africa/Algiers' },
+ *   calc: { method: 'algeria', madhab: 'shafi', highLatitude: 'auto' },
+ *   prayers: ALERT_PRAYERS,
+ *   leadMinutes: 10,
+ *   days: 2,
+ *   now: new Date('2026-12-05T13:00:00+01:00').getTime(),
+ * });
+ * plan.length; // → 16: Asr, Maghrib and Isha today, all five tomorrow, each with its heads-up
+ * plan[0].id; // → 'prayer:2026-12-5:asr:early'
+ * plan[1].id; // → 'prayer:2026-12-5:asr:at'
+ * ```
  */
 export function planPrayerAlerts({
   place,
@@ -116,6 +147,23 @@ export function planPrayerAlerts({
  * @param hijri Hijri date reminders.
  * @param max The limit. Default: {@link MAX_PENDING}.
  * @returns The requests that stay, in the same order, and how many Hijri reminders stay.
+ * @remarks A last safeguard after {@link alertBudget}, for when the other notifications turned out to be more
+ *   than planned. The list passed in is not changed.
+ * @example
+ * ```ts
+ * const requests = [
+ *   { identifier: 'prayer:2026-12-5:asr:early' },
+ *   { identifier: 'prayer:2026-12-5:asr:at' },
+ *   { identifier: 'prayer:2026-12-5:maghrib:early' },
+ *   { identifier: 'prayer:2026-12-5:maghrib:at' },
+ * ];
+ * // Room for 4 in all, with 1 other notification and 1 Hijri reminder: the reminder gives way first, then
+ * // the farthest heads-up.
+ * const fitted = fitPending(requests, 1, 1, 4);
+ * fitted.hijri; // → 0
+ * fitted.requests.map((request) => request.identifier);
+ * // → ['prayer:2026-12-5:asr:early', 'prayer:2026-12-5:asr:at', 'prayer:2026-12-5:maghrib:at']
+ * ```
  */
 export function fitPending<T extends { identifier: string }>(
   requests: T[],

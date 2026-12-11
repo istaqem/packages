@@ -194,7 +194,9 @@ export { month, p, runs, rules };
   step('TypeScript (strict): a screen of @istaqem/ui compiles against the shipped types, and a wrong theme is refused', () => {
     writeFileSync(
       join(app, 'screen.tsx'),
-      `import { computeDayOn, type DayTimes } from '@istaqem/prayer';
+      `import { hijriFor } from '@istaqem/hijri';
+import { computeDayOn, qiblaBearing, type DayTimes } from '@istaqem/prayer';
+import { tajweedSpans } from '@istaqem/tajweed';
 import {
   createTheme, darkTheme, HijriDateText, NextPrayerCard, PrayerTimesList, QiblaArrow, TajweedLegend, TajweedText, ThemeProvider, useTheme,
   type PrayerTimesListProps, type Theme, type ThemeOverride,
@@ -212,12 +214,12 @@ export function Screen() {
   return (
     <ThemeProvider theme={{ light: changes, dark: night }}>
       <View style={{ backgroundColor: colors.background }}>
-        <HijriDateText lang="ar" numberOfLines={1} />
+        <HijriDateText date={hijriFor(new Date())} lang="ar" numberOfLines={1} />
         <NextPrayerCard next={{ key: 'asr', time: day.times.asr }} countdownStyle={{ fontSize: 44 }} />
         <PrayerTimesList {...list} />
-        <TajweedText surah={112} ayah={2} text="ٱللَّهُ ٱلصَّمَدُ" ruleStyles={{ silent: { opacity: 0.5 } }} />
+        <TajweedText spans={tajweedSpans(112, 2, 'ٱللَّهُ ٱلصَّمَدُ')} ruleStyles={{ silent: { opacity: 0.5 } }} />
         <TajweedLegend lang="ar" />
-        <QiblaArrow place={place} heading={90} />
+        <QiblaArrow bearing={qiblaBearing(place)} heading={90} />
       </View>
     </ThemeProvider>
   );
@@ -314,6 +316,10 @@ export function Screen() {
         hizb: 5,
         quarter: 17,
         quarterInHizb: 1,
+        page: 42,
+        manzil: 1,
+        ruku: 35,
+        startsPage: false,
         startsJuz: false,
         startsHizb: false,
         startsQuarter: false,
@@ -373,7 +379,9 @@ const storage = require('@react-native-async-storage/async-storage');
 const { createElement: h } = require('react');
 const { renderToStaticMarkup } = require(${JSON.stringify(join(ROOT, 'node_modules/react-dom/server'))});
 const { Text } = require('react-native');
-const { computeDayOn } = require('@istaqem/prayer');
+const { computeDayOn, qiblaBearing } = require('@istaqem/prayer');
+const { hijriFor } = require('@istaqem/hijri');
+const { tajweedSpans } = require('@istaqem/tajweed');
 const ui = require('@istaqem/ui');
 const place = { latitude: 36.7538, longitude: 3.0588, timeZone: 'Africa/Algiers' };
 const day = computeDayOn(place, { method: 'algeria', madhab: 'shafi', highLatitude: 'auto' }, { year: 2026, month: 12, day: 5 });
@@ -383,10 +391,10 @@ const Accent = () => h(Text, null, ui.useTheme().colors.accent + ' ' + ui.useThe
 console.log(JSON.stringify({
   list: text(h(ui.PrayerTimesList, { times: day.times, next: 'asr', formatTime: clock })),
   card: text(h(ui.NextPrayerCard, { next: { key: 'asr', time: day.times.asr }, now: new Date('2026-12-05T13:00:00+01:00'), formatTime: clock, lang: 'ar' })),
-  hijri: text(h(ui.HijriDateText, { date: new Date(2026, 11, 8) })),
-  verse: text(h(ui.TajweedText, { surah: 112, ayah: 2, text: 'ٱللَّهُ ٱلصَّمَدُ' })),
+  hijri: text(h(ui.HijriDateText, { date: hijriFor(new Date(2026, 11, 8)) })),
+  verse: text(h(ui.TajweedText, { spans: tajweedSpans(112, 2, 'ٱللَّهُ ٱلصَّمَدُ') })),
   legend: text(h(ui.TajweedLegend, null)).split('|').filter(Boolean).length,
-  qibla: text(h(ui.QiblaArrow, { place })),
+  qibla: text(h(ui.QiblaArrow, { bearing: qiblaBearing(place) })),
   defaults: text(h(Accent)),
   themed: text(h(ui.ThemeProvider, { theme: { scheme: 'dark', colors: { accent: '#7C3AED' } } }, h(Accent))),
 }));

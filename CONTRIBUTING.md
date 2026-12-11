@@ -25,6 +25,8 @@ Every check below runs on each pull request, and all of them must pass.
   the reference at <https://istaqem.com/developers/> is generated from them.
 - **Prettier** formatting (`.prettierrc.json`).
 - **No new dependencies** in the headless packages (`prayer`, `hijri`, `quran`, `tajweed`, `arabic`).
+- **No package imports another `@istaqem` package**, in its source or its tests (the linter refuses it).
+- **Every exported function has an `@example`** whose result comments are real output (`npm run docs:check`).
 
 ## Running the checks
 

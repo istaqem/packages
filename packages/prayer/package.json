@@ -22,9 +22,6 @@
     "hijri",
     "magnetic declination"
   ],
-  "dependencies": {
-    "@istaqem/hijri": "^0.1.0"
-  },
   "devDependencies": {
     "adhan": "^4.4.6"
   },

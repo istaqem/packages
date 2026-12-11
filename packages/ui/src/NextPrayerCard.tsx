@@ -1,15 +1,16 @@
-import type { PrayerKey } from '@istaqem/prayer';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 
+import { useClock } from './clock';
 import { formatClock, formatCountdown as defaultCountdown } from './format';
 import { directionOf, type LabelLang, NEXT_PRAYER_TITLE, PRAYER_NAMES } from './labels';
 import { textStyle } from './theme';
 import { useTheme } from './ThemeProvider';
+import type { PrayerKey } from './types';
 
 /** The props of {@link NextPrayerCard}. */
 export interface NextPrayerCardProps {
-  /** The prayer to come and its instant: `next` of `currentAndNext` (`@istaqem/prayer`). */
+  /** The prayer to come and its instant: `{ key, time }`, as `currentAndNext(…).next` of `@istaqem/prayer` returns it. */
   next: { key: PrayerKey; time: Date };
   /**
    * The instant to count down from. Left out, the card reads the clock and counts down by itself, second by
@@ -46,14 +47,21 @@ export interface NextPrayerCardProps {
 }
 
 /**
- * The next prayer on a card in the accent colour: its name, its time and a live countdown. The timer stops when
- * the card leaves the screen. A screen reader gets the name and the time as one phrase, and the countdown as a
- * timer.
+ * The next prayer on a card in the accent colour: its name, its time and a live countdown.
  *
+ * @param props See {@link NextPrayerCardProps}.
+ * @returns A card `View`. A screen reader gets the name and the time as one phrase, and the countdown as a
+ *   timer. The timer stops when the card leaves the screen.
+ * @remarks The card does not know which prayer follows: when the time has come it calls `onElapsed`, and you
+ *   pass the following prayer as `next`. Without that the countdown stays at "0:00". Pass `timeZone` for a
+ *   place that is not where the phone is. To show how far the current prayer's time has run as well, use
+ *   {@link PrayerProgress}.
  * @example
+ * ```tsx
  * const [live, setLive] = useState(() => currentAndNext(place, settings));
  *
  * <NextPrayerCard next={live.next} timeZone={place.timeZone} onElapsed={() => setLive(currentAndNext(place, settings))} />
+ * ```
  */
 export function NextPrayerCard({
   next,
@@ -74,15 +82,7 @@ export function NextPrayerCard({
 }: NextPrayerCardProps) {
   const theme = useTheme();
   const { colors, spacing } = theme;
-  const [clock, setClock] = useState(() => Date.now());
-  const ticking = now === undefined;
-  useEffect(() => {
-    if (!ticking) return;
-    const timer = setInterval(() => setClock(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [ticking]);
-
-  const left = next.time.getTime() - (now ? now.getTime() : clock);
+  const left = next.time.getTime() - useClock(now);
   const elapsed = left <= 0;
   useEffect(() => {
     if (elapsed) onElapsed?.();

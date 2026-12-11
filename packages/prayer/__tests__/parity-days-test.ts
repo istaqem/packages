@@ -3,13 +3,12 @@
  * place, then days, places and settings drawn at random over the whole range of the Hijri table.
  * parity-test.ts sweeps the settings.
  */
-import { toHijri } from '@istaqem/hijri';
-
 import { type CalcSettings, METHOD_RULES, METHODS, PRAYERS, shiftYmd, type Ymd } from '../src';
 import { type DayRules, prayerTimesOn } from '../src/times';
 import { referenceNearestLatitude } from './support/adhanReference';
 import { ALL_SETTINGS, compareDay, HIGH_LATITUDES, MADHABS, newTally, seeded } from './support/parity';
 import { GRID_PLACES } from './support/places';
+import { inRamadanByList } from './support/ramadanDates';
 
 describe('the same times as adhan-js: every day', () => {
   test(`2026, 2027 and 2028 (a leap year) day by day at ${GRID_PLACES.length} places, the settings in turn`, () => {
@@ -69,7 +68,7 @@ describe('the same times as adhan-js at the nearest latitude', () => {
         const settings: CalcSettings = { method, madhab: 'hanafi', highLatitude: 'seventhofthenight' };
         for (let n = 0; n < 365; n += 5) {
           const day = shiftYmd({ year: 2026, month: 1, day: 1 }, n);
-          const ramadan = toHijri(day.year, day.month, day.day)?.hm === 9;
+          const ramadan = inRamadanByList(day);
           const rules: DayRules = {
             fajrAngle,
             ishaAngle,

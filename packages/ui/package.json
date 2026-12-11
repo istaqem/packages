@@ -1,7 +1,7 @@
 {
   "name": "@istaqem/ui",
   "version": "0.1.0",
-  "description": "React Native components for prayer times, the Hijri date, tajweed-coloured Quran text and the Qibla, drawn from the Istaqem app and driven by the @istaqem packages. Themeable: colours, tajweed colours, fonts, spacing and corners, light and dark. Plain View and Text only, so it also runs on react-native-web.",
+  "description": "Themed React Native components for an Islamic app: prayer times, the next prayer and its progress, the Hijri date and month grid, tajweed-coloured Quran text, verse markers, surah rows, a tasbih counter and the Qibla, drawn from the Istaqem app. Data in, pixels out: no other package needed. Themeable: colours, tajweed colours, fonts, spacing and corners, light and dark. Plain View and Text only, so it also runs on react-native-web.",
   "license": "MIT",
   "homepage": "https://github.com/istaqem/packages/tree/main/packages/ui#readme",
   "repository": {
@@ -19,17 +19,14 @@
     "prayer times",
     "qibla",
     "hijri",
+    "calendar",
     "tajweed",
     "quran",
+    "tasbih",
     "theme",
     "components",
     "islamic"
   ],
-  "dependencies": {
-    "@istaqem/hijri": "^0.1.0",
-    "@istaqem/prayer": "^0.1.0",
-    "@istaqem/tajweed": "^0.1.0"
-  },
   "peerDependencies": {
     "react": ">=18.0.0",
     "react-native": ">=0.73.0"

@@ -15,7 +15,8 @@ The rules below are enforced by the linter on every package (`eslint.config.js`)
 | Pure by default                      | The same arguments give the same result. Nothing reads the clock, the device or the network behind your back.       |
 | No singletons, no module state       | A package keeps nothing between calls. Two parts of your app can never disturb each other through it.               |
 | State comes from a `create*` factory | What must remember something (`createStore`) is made by a function, and you own what it returns.                    |
-| Composition over inheritance         | Big things are small things put together: packages use each other, and components take other components and styles. |
+| Composition over inheritance         | Big things are small things put together: you pass one package's result to another, and components take components. |
+| Every package stands alone           | No package imports another. Install one, and pass values between them yourself when you use several.                |
 | Named exports only                   | `import { toHijri } from '@istaqem/hijri'`. No default exports, so names are the same in every codebase.            |
 | Unions of strings, not enums         | A madhab is `'shafi'` or `'hanafi'`: checked by TypeScript and readable in JSON.                                    |
 | Inputs are never changed             | A function returns a new value and leaves what you passed as it was.                                                |
@@ -57,8 +58,10 @@ of yours, as above: the singleton is your decision, visible in your code. In a t
 
 ## Composition
 
-- **Packages:** `@istaqem/prayer` uses `@istaqem/hijri` for Ramadan; `@istaqem/ui` draws what `@istaqem/prayer`,
-  `@istaqem/hijri` and `@istaqem/tajweed` compute. Each can be installed alone.
+- **Packages:** every package stands alone. None imports another `@istaqem` package, so you install only the one
+  you need. They fit together through plain values: `@istaqem/ui` draws what `@istaqem/prayer`, `@istaqem/hijri`
+  and `@istaqem/tajweed` compute, and you pass the result of one to the other
+  (`<HijriDateText date={hijriFor(new Date())} />`). A lint rule and the docs check refuse a cross-package import.
 - **Data:** settings are objects you spread and override: `{ ...defaultMethodFor('DZ'), madhab: 'hanafi' }`.
 - **Components** (`@istaqem/ui`): function components and hooks. A theme reaches them through one provider, and
   every component takes `style` and per-part styles, so you change the look by passing values, never by

@@ -1,7 +1,7 @@
 {
   "name": "@istaqem/store",
   "version": "0.1.0",
-  "description": "A tiny external store for React and React Native: module state read through useSyncExternalStore, with optional saving to AsyncStorage that never overwrites what is on disk before it has been read.",
+  "description": "A small state library for React and React Native: stores read through useSyncExternalStore with selectors and equality, derived values, watching outside React, and saving to AsyncStorage, localStorage or your own storage with versions, migrations and safe loading.",
   "license": "MIT",
   "homepage": "https://github.com/istaqem/packages/tree/main/packages/store#readme",
   "repository": {
@@ -18,7 +18,12 @@
     "react-native",
     "store",
     "state",
+    "state-management",
+    "persist",
     "async-storage",
+    "localstorage",
+    "selector",
+    "derived",
     "useSyncExternalStore"
   ],
   "peerDependencies": {
@@ -27,5 +32,10 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "peerDependenciesMeta": {
+    "@react-native-async-storage/async-storage": {
+      "optional": true
+    }
   }
 }

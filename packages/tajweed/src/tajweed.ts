@@ -14,6 +14,9 @@
  * Only the Hafs text can be coloured: other readings and other Quran texts use other marks. Arabic is written as
  * escapes only (editors reorder combining marks). Checked letter by letter on a set of verses by the tests, and
  * over the whole text by scripts/verify-tajweed.mjs in the Istaqem app.
+ *
+ * This file is the detector, and it imports nothing: the letters and marks it reads are declared here, and
+ * letters.ts gives them their public names. The other files of the package build on what it returns.
  */
 
 /** A tajweed rule that gives a letter its colour. A letter has one rule at most. */
@@ -33,7 +36,18 @@ export type TajweedRule =
   /** Heavy raa (dark blue). */
   | 'tafkhim';
 
-/** Every rule, in the order of a colour key: the three madds from longest to shortest, then the rest. */
+/**
+ * Every rule, in the order of a colour key: the three madds from longest to shortest, then the rest.
+ *
+ * @remarks Map over it to draw a key or to build a table with one entry per rule. The order is the one the Istaqem
+ * app shows; `tajweedLegend` gives the same rows with their words and colours.
+ * @example
+ * ```ts
+ * import { TAJWEED_RULES } from '@istaqem/tajweed';
+ *
+ * TAJWEED_RULES; // → ['maddLazim', 'maddWajib', 'maddJaiz', 'ghunnah', 'silent', 'tafkhim', 'qalqalah']
+ * ```
+ */
 export const TAJWEED_RULES: TajweedRule[] = ['maddLazim', 'maddWajib', 'maddJaiz', 'ghunnah', 'silent', 'tafkhim', 'qalqalah'];
 
 /** A run of the verse that is drawn in one colour. */
@@ -44,29 +58,44 @@ export interface TajweedSpan {
   rule: TajweedRule | null;
 }
 
-const FATHA = '\u064E';
-const DAMMA = '\u064F';
-const KASRA = '\u0650';
-const SHADDA = '\u0651';
-const SILENT = '\u0652';
-const MADDAH = '\u0653';
-const SUKUN = '\u06E1';
-const ZERO = '\u06E0';
-const IMALA = '\u06EA';
+/** What to detect and how to group it: the last argument of the functions that read a verse. All of it is optional. */
+export interface TajweedOptions {
+  /**
+   * The rules to keep. A letter whose rule is not listed comes back plain (null). Left out: all seven. An empty
+   * list keeps none, so the whole verse is plain.
+   */
+  only?: readonly TajweedRule[];
+  /**
+   * Whether neighbouring letters of the same rule share one span. Default true. With false every coloured letter
+   * is a span of its own (plain text still comes in one piece), for a reader that draws or animates letter by
+   * letter. `tajweedRules` ignores it: it always answers letter by letter.
+   */
+  merge?: boolean;
+}
 
-const FATH_MARKS = new Set([FATHA, '\u064B', '\u0657']);
-const DAMM_MARKS = new Set([DAMMA, '\u064C', '\u065E']);
-const KASR_MARKS = new Set([KASRA, '\u064D', '\u0656']);
-const OPEN_TANWEEN = new Set(['\u0657', '\u065E', '\u0656']);
-const IQLAB = new Set(['\u06E2', '\u06ED']);
+export const FATHA = '\u064E';
+export const DAMMA = '\u064F';
+export const KASRA = '\u0650';
+export const SHADDA = '\u0651';
+export const SILENT = '\u0652';
+export const MADDAH = '\u0653';
+export const SUKUN = '\u06E1';
+export const ZERO = '\u06E0';
+export const IMALA = '\u06EA';
+
+export const FATH_MARKS = new Set([FATHA, '\u064B', '\u0657']);
+export const DAMM_MARKS = new Set([DAMMA, '\u064C', '\u065E']);
+export const KASR_MARKS = new Set([KASRA, '\u064D', '\u0656']);
+export const OPEN_TANWEEN = new Set(['\u0657', '\u065E', '\u0656']);
+export const IQLAB = new Set(['\u06E2', '\u06ED']);
 /** Waqf (pause) signs. */
-const PAUSE = new Set(['\u06D6', '\u06D7', '\u06D8', '\u06DA', '\u06DB']);
-const HAMZA_MARK = /[\u0654\u0655]/;
+export const PAUSE = new Set(['\u06D6', '\u06D7', '\u06D8', '\u06DA', '\u06DB']);
+export const HAMZA_MARK = /[\u0654\u0655]/;
 
-const HAMZAS = new Set(['\u0621', '\u0623', '\u0625', '\u0624', '\u0626']);
-const MADD_LETTERS = new Set(['\u0627', '\u0648', '\u064A', '\u0649']);
-const QALQALAH = new Set(['\u0642', '\u0637', '\u0628', '\u062C', '\u062F']);
-const ISTILA = new Set(['\u062E', '\u0635', '\u0636', '\u063A', '\u0637', '\u0642', '\u0638']);
+export const HAMZAS = new Set(['\u0621', '\u0623', '\u0625', '\u0624', '\u0626']);
+export const MADD_LETTERS = new Set(['\u0627', '\u0648', '\u064A', '\u0649']);
+export const QALQALAH = new Set(['\u0642', '\u0637', '\u0628', '\u062C', '\u062F']);
+export const ISTILA = new Set(['\u062E', '\u0635', '\u0636', '\u063A', '\u0637', '\u0642', '\u0638']);
 /** Wa, fa and the question hamza, written joined to the next word. */
 const PREFIXES = new Set(['\u0648', '\u0641', '\u0623']);
 const ALIF = '\u0627';
@@ -82,7 +111,7 @@ const HAA = '\u0647';
 const WASL = '\u0671';
 const TATWEEL = '\u0640';
 
-const isMark = (ch: string) => {
+export const isMark = (ch: string) => {
   const c = ch.codePointAt(0)!;
   return (
     (c >= 0x0610 && c <= 0x061a) ||
@@ -93,7 +122,7 @@ const isMark = (ch: string) => {
     (c >= 0x06ea && c <= 0x06ed)
   );
 };
-const isLetter = (ch: string) => {
+export const isLetter = (ch: string) => {
   const c = ch.codePointAt(0)!;
   return (c >= 0x0621 && c <= 0x064a) || c === 0x0671 || c === 0x0640;
 };
@@ -118,7 +147,7 @@ export interface Cluster {
  * Verses that open with the muqatta'at letters (read as letter names, so the "bare letter is silent" rule does
  * not hold there). Only the verse's first word is the letters.
  */
-const MUQATTAAT: Record<number, number[]> = {
+export const MUQATTAAT: Record<number, number[]> = {
   2: [1],
   3: [1],
   7: [1],
@@ -153,6 +182,21 @@ const MUQATTAAT: Record<number, number[]> = {
 /**
  * Splits a verse into letters with their marks. Spaces are left out; everything else is in exactly one cluster,
  * in the order of the text.
+ *
+ * @param verse The text: a verse, or any piece of one.
+ * @returns The clusters in the order of the text; an empty list for an empty text.
+ * @remarks Use it when you need the letters and their positions without the rules, for example to count letters
+ * or to highlight the letter a reciter is on. For the rules, call {@link tajweedRules}, which gives the same
+ * clusters with them. A cluster is not a JavaScript character: a letter and its marks are several code units, so
+ * always cut the verse with `start` and `end`, never with the index of the cluster.
+ * @example
+ * ```ts
+ * import { clustersOf } from '@istaqem/tajweed';
+ *
+ * const clusters = clustersOf('ٱللَّهُ ٱلصَّمَدُ');
+ * clusters.length; // → 9
+ * clusters[8]; // → { base: 'د', marks: 'ُ', start: 15, end: 17, word: 1, pos: 4 }
+ * ```
  */
 export function clustersOf(verse: string): Cluster[] {
   const out: Cluster[] = [];
@@ -189,7 +233,7 @@ const has = (c: Cluster, set: Set<string>) => [...c.marks].some((m) => set.has(m
 const bare = (c: Cluster) => isLetter(c.base) && c.base !== TATWEEL && c.marks === '';
 const isHamza = (c: Cluster | undefined) => !!c && (HAMZAS.has(c.base) || HAMZA_MARK.test(c.marks));
 
-function vowelOf(c: Cluster): 'a' | 'u' | 'i' | 'sukun' | null {
+export function vowelOf(c: Cluster): 'a' | 'u' | 'i' | 'sukun' | null {
   for (const m of c.marks) {
     if (FATH_MARKS.has(m)) return 'a';
     if (DAMM_MARKS.has(m)) return 'u';
@@ -209,14 +253,36 @@ function vowelOf(c: Cluster): 'a' | 'u' | 'i' | 'sukun' | null {
  * @param surah Surah number, from 1. With `ayah`, it only tells whether the verse opens with muqatta'at letters.
  * @param ayah Ayah number within the surah, from 1.
  * @param verse The text of that verse, or the first words of it.
+ * @param options `only` keeps the rules you list and makes every other letter plain.
+ * @returns The clusters of the verse and, at the same index, the rule of each.
+ * @remarks Use it when you need positions: which letter was tapped, how many letters follow a rule, a renderer
+ * that draws glyph by glyph. To draw text in runs, {@link tajweedSpans} is less work. The usual mistake is to
+ * pass half a verse or several verses at once: the last letter of what you pass is read as a stop, and a stop
+ * changes the rules.
+ * @example
+ * ```ts
+ * import { tajweedRules } from '@istaqem/tajweed';
+ *
+ * const { clusters, rules } = tajweedRules(112, 2, 'ٱللَّهُ ٱلصَّمَدُ');
+ * rules; // → ['silent', 'silent', null, null, 'silent', 'silent', null, null, 'qalqalah']
+ * clusters[8].base; // → 'د'
+ *
+ * tajweedRules(112, 2, 'ٱللَّهُ ٱلصَّمَدُ', { only: ['qalqalah'] }).rules;
+ * // → [null, null, null, null, null, null, null, null, 'qalqalah']
+ * ```
  */
-export function tajweedRules(surah: number, ayah: number, verse: string): { clusters: Cluster[]; rules: (TajweedRule | null)[] } {
+export function tajweedRules(
+  surah: number,
+  ayah: number,
+  verse: string,
+  options: TajweedOptions = {},
+): { clusters: Cluster[]; rules: (TajweedRule | null)[] } {
   const cs = clustersOf(verse);
   const muqattaat = MUQATTAAT[surah]?.includes(ayah) ?? false;
   let lastLetter = cs.length - 1;
   while (lastLetter > 0 && !isLetter(cs[lastLetter].base)) lastLetter--;
 
-  const rules = cs.map((c, i): TajweedRule | null => {
+  const found = cs.map((c, i): TajweedRule | null => {
     if (!isLetter(c.base)) return null;
     const next = cs[i + 1];
     const atStop = i === lastLetter;
@@ -283,6 +349,8 @@ export function tajweedRules(surah: number, ayah: number, verse: string): { clus
     if (c.base === RAA) return heavyRaa(c, i, cs, atStop) ? 'tafkhim' : null;
     return null;
   });
+  const { only } = options;
+  const rules = only ? found.map((rule) => (rule && only.includes(rule) ? rule : null)) : found;
   return { clusters: cs, rules };
 }
 
@@ -319,26 +387,51 @@ function heavyRaa(c: Cluster, i: number, cs: Cluster[], atStop: boolean): boolea
 
 /**
  * A verse split into runs of the same rule, ready to draw: neighbouring letters with the same rule share a run,
- * and plain letters and spaces go together. Takes the same arguments as {@link tajweedRules}.
+ * and plain letters and spaces go together.
+ *
+ * @param surah Surah number, from 1.
+ * @param ayah Ayah number within the surah, from 1.
+ * @param verse The text of that verse in the KFGQPC Uthmanic Hafs text.
+ * @param options `only` keeps the rules you list; `merge: false` gives every coloured letter its own span.
+ * @returns The spans in the order of the text. Joined together they are `verse`, unchanged. An empty text gives
+ * an empty list.
+ * @remarks The function to start with: one `map` over the result draws the verse in any UI. Use
+ * `tajweedSegments` when you also need where each run starts, `tajweedWords` to lay the verse out word by
+ * word, and `tajweedHtml` for a web page. Do not trim or normalise the verse first (`String.normalize` reorders
+ * the marks the rules are read from).
+ * @example
+ * ```ts
+ * import { tajweedSpans } from '@istaqem/tajweed';
+ *
+ * tajweedSpans(112, 2, 'ٱللَّهُ ٱلصَّمَدُ');
+ * // → [ { text: 'ٱل', rule: 'silent' },
+ * //     { text: 'لَّهُ ', rule: null },
+ * //     { text: 'ٱل', rule: 'silent' },
+ * //     { text: 'صَّمَ', rule: null },
+ * //     { text: 'دُ', rule: 'qalqalah' } ]
+ *
+ * tajweedSpans(112, 2, 'ٱللَّهُ ٱلصَّمَدُ', { merge: false }).length; // → 7: each silent letter on its own
+ * ```
  */
-export function tajweedSpans(surah: number, ayah: number, verse: string): TajweedSpan[] {
-  const { clusters, rules } = tajweedRules(surah, ayah, verse);
+export function tajweedSpans(surah: number, ayah: number, verse: string, options: TajweedOptions = {}): TajweedSpan[] {
+  const { clusters, rules } = tajweedRules(surah, ayah, verse, options);
+  const merge = options.merge ?? true;
   const out: TajweedSpan[] = [];
   let cursor = 0;
   clusters.forEach((c, i) => {
     const rule = rules[i];
     if (!rule) return;
-    push(out, verse.slice(cursor, c.start), null);
-    push(out, verse.slice(c.start, c.end), rule);
+    push(out, verse.slice(cursor, c.start), null, true);
+    push(out, verse.slice(c.start, c.end), rule, merge);
     cursor = c.end;
   });
-  push(out, verse.slice(cursor), null);
+  push(out, verse.slice(cursor), null, true);
   return out;
 }
 
-function push(out: TajweedSpan[], text: string, rule: TajweedRule | null) {
+function push(out: TajweedSpan[], text: string, rule: TajweedRule | null, merge: boolean) {
   if (!text) return;
   const last = out[out.length - 1];
-  if (last && last.rule === rule) last.text += text;
+  if (merge && last && last.rule === rule) last.text += text;
   else out.push({ text, rule });
 }

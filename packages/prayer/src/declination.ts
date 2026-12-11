@@ -97,6 +97,17 @@ const at = (n: number, m: number) => (n * (n + 1)) / 2 + m;
  * @param date When. Default: now. The model is fitted for 2025 to 2030; from 2032 on the field is held as it was.
  * @param altitudeKm Height above the ellipsoid in km. Default: sea level.
  * @returns Degrees, east of true north positive: true heading = magnetic heading + declination.
+ * @remarks Call it once for the user's place and reuse the figure: it changes by a fraction of a degree a year.
+ *   Pass the result to `trueHeading` with each compass reading. It needs the place the app already has, no
+ *   location permission and no network, so it works for a city picked by hand, where the system's own
+ *   declination (which follows the phone's position) does not apply. Mind the order: latitude first.
+ * @example
+ * ```ts
+ * const date = new Date('2026-12-05T12:00:00Z');
+ * magneticDeclination(36.7538, 3.0588, date); // → 2.16… (Algiers: compasses point 2° east of true north)
+ * magneticDeclination(55.7558, 37.6173, date); // → 12.15… (Moscow)
+ * magneticDeclination(47.6062, -122.3321, date); // → 14.85… (Seattle)
+ * ```
  */
 export function magneticDeclination(latitude: number, longitude: number, date: Date = new Date(), altitudeKm = 0): number {
   const year = date.getUTCFullYear();

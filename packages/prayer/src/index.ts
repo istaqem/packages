@@ -1,6 +1,13 @@
 export * from './alertPlan';
+export * from './compass';
 export * from './coordinates';
 export * from './declination';
+export type { PrayerLang } from './lang';
 export * from './methods';
+export * from './night';
+export * from './now';
 export * from './prayer';
+export * from './settings';
+export * from './sun';
+export * from './timetable';
 export * from './timezone';

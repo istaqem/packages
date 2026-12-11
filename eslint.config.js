@@ -13,6 +13,23 @@ module.exports = defineConfig([
     },
   },
   {
+    // Every package stands alone: none imports another @istaqem package, in its source or in its tests.
+    files: ['packages/*/src/**/*.{ts,tsx}', 'packages/*/__tests__/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@istaqem/*'],
+              message: 'Packages are independent: take the value as an argument or a prop instead of importing another @istaqem package.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // The packages' one design (packages/guides/design-principles.md): plain functions and plain data. No classes
     // or `this`, no default exports, no state kept in a module; what needs state comes from a create* function.
     files: ['packages/*/src/**/*.ts', 'packages/*/src/**/*.tsx'],

@@ -1,10 +1,10 @@
 /** PrayerTimesList (src/PrayerTimesList.tsx): the rows, the highlighted prayer, names, times, direction, styles and what a screen reader gets. */
-import { computeDayOn, PRAYERS } from '@istaqem/prayer';
-import { createTheme, formatClock, PRAYER_NAMES, PrayerTimesList, ThemeProvider } from '../src';
+import { createTheme, formatClock, PRAYER_NAMES, PRAYERS, PrayerTimesList, ThemeProvider } from '../src';
+import { ALGIERS_ZONE, TIMES as DAY_TIMES } from './support/fixtures';
 import { childOf, render, styleOf, textOf } from './support/render';
 
-const algiers = { latitude: 36.7538, longitude: 3.0588, timeZone: 'Africa/Algiers' };
-const day = computeDayOn(algiers, { method: 'algeria', madhab: 'shafi', highLatitude: 'auto' }, { year: 2026, month: 12, day: 5 });
+const algiers = { timeZone: ALGIERS_ZONE };
+const day = { times: DAY_TIMES };
 const clock = (time: Date) => time.toLocaleTimeString('en-GB', { timeZone: algiers.timeZone, hour: '2-digit', minute: '2-digit' });
 const TIMES = ['06:13', '07:45', '12:40', '15:13', '17:34', '18:58'];
 

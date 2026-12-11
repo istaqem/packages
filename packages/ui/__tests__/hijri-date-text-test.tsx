@@ -1,9 +1,7 @@
-/** HijriDateText (src/HijriDateText.tsx): the date it shows, its language, the theme and the Text props it passes on. */
-import { hijriFor } from '@istaqem/hijri';
+/** HijriDateText (src/HijriDateText.tsx): the date it writes, its language, the theme and the Text props it passes on. */
 import { createTheme, formatHijriDate, HijriDateText, ThemeProvider } from '../src';
+import { JUMADA_28 as day, NO_DATE } from './support/fixtures';
 import { render, styleOf } from './support/render';
-
-const day = new Date(2026, 11, 8, 15); // 8 December 2026 = 28 Jumada al-Akhirah 1448
 
 describe('HijriDateText', () => {
   test('a day in the Hijri calendar, as one line of quiet text', () => {
@@ -13,25 +11,18 @@ describe('HijriDateText', () => {
     expect(styleOf(view.top())).toEqual({ fontWeight: '400', fontSize: 13, lineHeight: 18, color: 'rgba(60,60,67,0.6)' });
   });
 
-  test('today, when no day is given', () => {
-    jest.useFakeTimers({ now: new Date(2027, 1, 8, 9) });
-    try {
-      expect(render(<HijriDateText />).words()).toBe('1 Ramadan 1448 AH');
-      expect(render(<HijriDateText />).words()).toBe(formatHijriDate(hijriFor(new Date())));
-    } finally {
-      jest.useRealTimers();
-    }
-  });
-
-  test('the sighting adjustment moves the date', () => {
-    expect(render(<HijriDateText date={day} offset={-1} />).words()).toBe('27 Jumada al-Akhirah 1448 AH');
-    expect(render(<HijriDateText date={day} offset={1} />).words()).toBe('29 Jumada al-Akhirah 1448 AH');
+  test('it writes the date it is given, and another one when that changes', () => {
+    const view = render(<HijriDateText date={{ year: 1448, month: 9, day: 1 }} />);
+    expect(view.words()).toBe('1 Ramadan 1448 AH');
+    view.rerender(<HijriDateText date={{ ...day, day: 27 }} />);
+    expect(view.words()).toBe('27 Jumada al-Akhirah 1448 AH');
   });
 
   test('the five languages', () => {
-    expect(render(<HijriDateText date={day} lang="fr" />).words()).toBe(formatHijriDate(hijriFor(day), 'fr'));
-    expect(render(<HijriDateText date={day} lang="es" />).words()).toMatch(/^28 .+ 1448 H$/);
-    expect(render(<HijriDateText date={day} lang="ru" />).words()).toMatch(/^28 .+ 1448 г\. х\.$/);
+    expect(render(<HijriDateText date={day} lang="fr" />).words()).toBe('28 Joumada ath-thania 1448 H');
+    expect(render(<HijriDateText date={day} lang="fr" />).words()).toBe(formatHijriDate(day, 'fr'));
+    expect(render(<HijriDateText date={day} lang="es" />).words()).toBe('28 Yumada al-Ajira 1448 H');
+    expect(render(<HijriDateText date={day} lang="ru" />).words()).toBe('28 Джумада ас-сани 1448 г. х.');
     expect(render(<HijriDateText date={day} lang="ar" />).words()).toBe('28 جمادى الآخرة 1448 هـ');
   });
 
@@ -57,8 +48,7 @@ describe('HijriDateText', () => {
   });
 
   test('a day outside the calendar’s table is a dash', () => {
-    expect(render(<HijriDateText date={new Date(1900, 0, 1)} />).words()).toBe('—');
-    expect(render(<HijriDateText date={new Date(NaN)} />).words()).toBe('—');
+    expect(render(<HijriDateText date={NO_DATE} />).words()).toBe('—');
   });
 
   test('its own style goes over the theme’s, and Text props are passed on', () => {

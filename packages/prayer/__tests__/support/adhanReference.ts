@@ -13,9 +13,9 @@ import {
   PrayerTimes,
   Qibla,
 } from 'adhan';
-import { toHijri } from '@istaqem/hijri';
 
 import { type CalcSettings, type MethodId, type Place, type PrayerKey, PRAYERS, shiftYmd, type Ymd, ymdDate } from '../../src';
+import { inRamadanByList } from './ramadanDates';
 
 type AdhanMethod = Exclude<keyof typeof CalculationMethod, 'Other' | 'Tehran'>;
 
@@ -30,7 +30,7 @@ const OFFSET_LIMIT = 30;
 const HIGH_LATITUDE = 48;
 
 function inRamadan(ymd: Ymd): boolean {
-  return toHijri(ymd.year, ymd.month, ymd.day)?.hm === 9;
+  return inRamadanByList(ymd);
 }
 
 function parameters(settings: CalcSettings, coordinates: Coordinates, ymd: Ymd): CalculationParameters {

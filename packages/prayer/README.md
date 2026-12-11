@@ -3,8 +3,11 @@
 The prayer-time code behind [Istaqem](https://istaqem.com): plain TypeScript, no React and no native code, so it
 runs the same in a React Native app, a website, a browser extension or on a server.
 
+It stands alone: no dependencies, not even on the other `@istaqem` packages.
+
 - **Prayer times** for any place and any day, past or future, from the package's own solar calculation (Jean
-  Meeus, _Astronomical Algorithms_). Its only dependency is [@istaqem/hijri](https://www.npmjs.com/package/@istaqem/hijri).
+  Meeus, _Astronomical Algorithms_).
+- **Timetables:** a run of days or a whole month in one call.
 - **15 calculation methods**, among them four regional authorities with the minutes each adds to Dhuhr and
   Maghrib in its own timetable: Algeria, Morocco, Tunisia and France.
 - **High latitudes and polar regions:** three rules to hold Fajr and Isha where twilight lasts all night, an
@@ -12,9 +15,16 @@ runs the same in a React Native app, a website, a browser extension or on a serv
 - **Umm al-Qura in Ramadan:** Isha 120 minutes after Maghrib instead of 90.
 - **The place's own clock:** which day it is and what time it reads come from the place's IANA time zone, not the
   device's.
-- **Qibla:** bearing from true north, distance to the Kaaba, and magnetic declination (World Magnetic Model 2025)
-  to turn a compass reading into a true heading.
+- **The night and the fast:** the middle and the last third of the night, imsak and iftar.
+- **Now:** the prayer in progress and the next one across midnight, the time left, the iqama window.
+- **Qibla and compass:** bearing from true north, distance to the Kaaba, magnetic declination (World Magnetic
+  Model 2025), how far to turn, a steady needle, and a heading from a phone's raw sensors.
+- **The sun:** sunrise, solar noon, sunset, day length, and the sun's altitude and azimuth at any instant.
+- **Methods and settings:** every method described and named in five languages; settings checked before use.
 - **Alert planning:** which prayer alerts fit in iOS's 64 pending notifications.
+
+Every function has its guidelines in its doc comment (what it returns, when to use it, the usual mistake, a
+worked example), and the [guides](https://istaqem.com/developers/prayer/) say which one to reach for.
 
 ## Install
 
@@ -44,8 +54,8 @@ clock(day.lastThird); // '02:01': the start of the last third of the night
 day.missing; // []: times the sun does not give that day (see "Polar regions")
 ```
 
-`computeDayOn` takes a calendar day, so a month or a whole Ramadan timetable is a loop. For "now" there are two
-shortcuts that find the day on the place's own calendar:
+`computeDayOn` takes a calendar day; `computeMonth` and `computeDays` give a whole table (see "Timetables"). For
+"now" there are two shortcuts that find the day on the place's own calendar:
 
 ```ts
 import { computeDay, currentAndNext, iqamaWindow } from '@istaqem/prayer';
@@ -64,6 +74,67 @@ iqamaWindow(live, { dhuhr: 25 }, now); // { key: 'dhuhr', adhan: <12:40>, iqama:
 
 Times are rounded to the minute, as timetables print them. A time set by a high-latitude rule can keep a
 fraction of a second.
+
+## Timetables
+
+```ts
+import { computeDays, computeMonth } from '@istaqem/prayer';
+
+const december = computeMonth(algiers, settings, 2026, 12); // months count from 1
+december.length; // 31
+clock(december[0].times.fajr); // '06:10'
+clock(december[30].times.fajr); // '06:27'
+
+// Any run of days, for example a week across the new year:
+const week = computeDays(algiers, settings, { year: 2026, month: 12, day: 29 }, 7);
+week[6].ymd; // { year: 2027, month: 1, day: 4 }
+```
+
+Each row is what `computeDayOn` gives for that day, `missing` included.
+
+## The night and the fast
+
+Every day carries the `midnight` and the `lastThird` of the night that follows it. `nightParts` does the same for
+a sunset and a Fajr from any source, and `fastingTimes` gives the times a day of fasting turns on.
+
+```ts
+import { fastingTimes, imsakTime, nightParts } from '@istaqem/prayer';
+
+const fast = fastingTimes(computeDayOn(algiers, settings, { year: 2026, month: 2, day: 19 }));
+clock(fast.imsak); // '05:55': ten minutes before Fajr, a precaution some timetables print
+clock(fast.fajr); // '06:05': the fast starts
+clock(fast.iftar); // '18:35': Maghrib
+fast.duration / 60_000; // 750 minutes
+
+clock(imsakTime(fast.fajr, 15)); // '05:50'
+
+const night = nightParts(new Date('2026-12-05T16:34:00Z'), new Date('2026-12-06T05:14:00Z'));
+night.midnight.toISOString(); // '2026-12-05T22:54:00.000Z'
+night.lastThird.toISOString(); // '2026-12-06T01:01:00.000Z'
+```
+
+Which days are Ramadan is for a Hijri calendar and the local sighting to say
+([@istaqem/hijri](https://www.npmjs.com/package/@istaqem/hijri)); this package gives the times of the days you
+name.
+
+## Now
+
+```ts
+import { currentWindow, isInPrayerWindow, minutesUntil, nextPrayer, progressBetween } from '@istaqem/prayer';
+
+const at = new Date('2026-12-05T13:00:00+01:00');
+
+const window = currentWindow(algiers, settings, at);
+window.key; // 'dhuhr', from window.start (12:40) to window.end (15:13, Asr)
+window.remaining / 60_000; // 133 minutes left
+
+nextPrayer(algiers, settings, new Date('2026-12-05T07:00:00+01:00')); // { key: 'dhuhr', … }: sunrise is not a prayer
+nextPrayer(algiers, settings, new Date('2026-12-05T22:00:00+01:00')); // { key: 'fajr', time: <06:14 on the 6th> }
+
+minutesUntil(day.times.asr, at); // 133
+progressBetween(day.times.dhuhr, day.times.asr, at); // 0.13…: for a progress ring
+isInPrayerWindow('dhuhr', day, at); // true
+```
 
 ## Settings
 
@@ -99,7 +170,7 @@ country.
 | `NorthAmerica` (ISNA)                     | 15°   | 15°                                  | Dhuhr +1                                               |
 | `MoonsightingCommittee`                   | 18°   | 18°                                  | Dhuhr +5, Maghrib +3; seasonal limits on Fajr and Isha |
 
-Ramadan is the Umm al-Qura calendar's, from [@istaqem/hijri](https://www.npmjs.com/package/@istaqem/hijri):
+Ramadan is the Umm al-Qura calendar's (1356 AH to 1500 AH, 1937 to 2077), which the package carries itself:
 
 ```ts
 const makkah = { latitude: 21.4225, longitude: 39.8262, timeZone: 'Asia/Riyadh' };
@@ -107,6 +178,20 @@ const ummAlQura = { method: 'UmmAlQura', madhab: 'shafi', highLatitude: 'auto' }
 
 computeDayOn(makkah, ummAlQura, { year: 2026, month: 3, day: 5 }).times; // Ramadan: Maghrib 18:26, Isha 20:26
 computeDayOn(makkah, ummAlQura, { year: 2026, month: 12, day: 5 }).times; // Maghrib 17:38, Isha 19:08
+```
+
+`describeMethod` and `listMethods` give the same figures ready to show, with each method's name in English,
+French, Spanish, Russian or Arabic and the countries that follow it:
+
+```ts
+import { describeMethod, listMethods, methodName } from '@istaqem/prayer';
+
+const info = describeMethod('UmmAlQura');
+// { id: 'UmmAlQura', name: 'Umm al-Qura, Makkah', regions: ['SA'], fajrAngle: 18.5, ishaAngle: null,
+//   ishaInterval: 90, ramadanIshaInterval: 120, … }
+
+listMethods('fr')[0].name; // 'Algérie (Ministère des Affaires religieuses)'
+methodName('Turkey', 'ar'); // 'رئاسة الشؤون الدينية، تركيا'
 ```
 
 ### `madhab`
@@ -137,6 +222,19 @@ within ±30 (`OFFSET_LIMIT`).
 ```ts
 computeDayOn(algiers, { ...settings, prayerOffsets: { maghrib: 2, isha: -5 } }, { year: 2026, month: 12, day: 5 });
 // Maghrib 17:36 (was 17:34), Isha 18:53 (was 18:58)
+```
+
+### Checking settings
+
+Settings read from storage or from a URL can be checked before the first calculation, which throws a
+`RangeError` on a method or a rule it does not know:
+
+```ts
+import { isValidSettings, settingsProblems } from '@istaqem/prayer';
+
+isValidSettings({ method: 'Karachi', madhab: 'hanafi', highLatitude: 'auto' }); // true
+settingsProblems({ method: 'Tehran', madhab: 'shafi', highLatitude: 'auto' });
+// [{ field: 'method', message: 'Unknown calculation method: Tehran' }]
 ```
 
 ## Polar regions
@@ -192,6 +290,47 @@ qiblaBearing(algiers) - declination; // 103.25: where the Qibla reads on the com
 `magneticDeclination` is the World Magnetic Model 2025, valid from 2025 to 2030 (it is held as it was at 2032
 after that). It needs no network and no location permission.
 
+### A compass
+
+Reading the sensors is your app's job; the arithmetic is here.
+
+```ts
+import { cardinalLabel, isFacing, turnTo, smoothHeading, trueHeading } from '@istaqem/prayer';
+
+const bearing = qiblaBearing(algiers); // 105.41
+const heading = trueHeading(88, declination); // 90.16: the magnetometer's 88°, turned to true north
+
+turnTo(bearing, heading); // 15.25: turn right (negative: left)
+isFacing(bearing, heading); // false; true within 4°
+cardinalLabel(bearing); // 'E' ('ق' with 'ar')
+
+// A needle that does not jitter, and that passes through north between 358° and 4°:
+const first = smoothHeading(null, 358);
+smoothHeading(first, 4).heading; // 0.1
+```
+
+`headingFromSensors` and `headingFromRotation` turn an Android phone's accelerometer and magnetometer, or its
+fused rotation sensor, into a heading; `isTilted` and `isFieldDisturbed` say when that heading cannot be trusted.
+
+## The sun
+
+```ts
+import { sunPositionAt, sunTimesOn } from '@istaqem/prayer';
+
+const sun = sunTimesOn(algiers, { year: 2026, month: 12, day: 5 });
+sun.sunrise.toISOString(); // '2026-12-05T06:45:10.000Z'
+sun.noon.toISOString(); // '2026-12-05T11:38:21.000Z'
+sun.sunset.toISOString(); // '2026-12-05T16:31:21.000Z'
+sun.dayLength / 3_600_000; // 9.77 hours
+
+const sky = sunPositionAt(algiers, sun.noon);
+sky.altitude; // 30.85° above the horizon
+sky.azimuth; // 180.0°: due south
+```
+
+These are the bare astronomical times. Sunrise, Dhuhr and Maghrib in `computeDayOn` are these plus the minutes
+the method and the user add, rounded to the minute.
+
 `parseCoordinate` reads a coordinate typed by hand, with Arabic or Persian digits, a decimal comma or a
 typographic minus (`parseCoordinate('٣٦٫٧٥')` is `36.75`), and `validCoordinates(latitude, longitude)` checks the
 range.
@@ -220,13 +359,30 @@ plan[0].id; // 'prayer:2026-12-5:asr:early'
 plan[1].id; // 'prayer:2026-12-5:asr:at'
 ```
 
+## What is inside
+
+| Subject         | Functions                                                                                                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prayer times    | `computeDayOn`, `computeDay`, `computeDays`, `computeMonth`, `daysInMonth`                                                                                                                                                            |
+| Now             | `currentAndNext`, `nextPrayer`, `currentWindow`, `prayerWindow`, `isInPrayerWindow`, `prayerOnSheet`, `iqamaWindow`, `minutesUntil`, `progressBetween`, `isValidTime`                                                                 |
+| Night and fast  | `nightParts`, `imsakTime`, `fastingTimes`                                                                                                                                                                                             |
+| Settings        | `defaultMethodFor`, `describeMethod`, `listMethods`, `methodName`, `isMethodId`, `isMadhabId`, `isHighLatId`, `isValidSettings`, `settingsProblems`, `clampOffset`, `nightRuleFor`                                                    |
+| Places and time | `placeZone`, `placeToday`, `isJumuah`, `zoneParts`, `zoneDay`, `zoneOffset`, `zoneMidnight`, `shiftYmd`, `sameYmd`, `ymdDate`, `addDays`, `isValidZone`, `deviceTimeZone`, `differsFromDevice`, `parseCoordinate`, `validCoordinates` |
+| Qibla           | `qiblaBearing`, `distanceToKaaba`, `distanceKm`, `magneticDeclination`                                                                                                                                                                |
+| Compass         | `trueHeading`, `magneticBearing`, `turnTo`, `isFacing`, `angleDiff`, `normalizeDegrees`, `cardinalPoint`, `cardinalLabel`, `smoothHeading`, `headingFromSensors`, `headingFromRotation`, `isTilted`, `isFieldDisturbed`               |
+| Sun             | `sunTimesOn`, `sunPositionAt`, `dayPart`, `skyProgress`                                                                                                                                                                               |
+| Alerts          | `alertBudget`, `planPrayerAlerts`, `fitPending`                                                                                                                                                                                       |
+
 ## How it is checked
 
 - **Prayer times:** the package was first built on [adhan-js](https://github.com/batoulapps/adhan-js) 4.4.6. Its
   own calculation is compared with adhan-js on more than 150,000 days (every method, both schools, every
   high-latitude option, with and without offsets, at 46 places from Antarctica to Svalbard and on both sides of
   the date line, from 1938 to 2076) and gives the same instants to the millisecond.
-- **The sun's position** against the worked examples of Meeus's book.
+- **The sun's position** against the worked examples of Meeus's book; its altitude and azimuth against the
+  definition of sunrise and sunset at every place of the grid, and against NOAA's solar formulas.
+- **Ramadan** (for the Umm al-Qura method's Isha) against every Ramadan of the Umm al-Qura table, 1356 AH to
+  1500 AH.
 - **Magnetic declination** against every row of NOAA's
   [test values for WMM2025](https://www.ncei.noaa.gov/sites/default/files/2025-02/WMM2025testvalues.pdf).
 
@@ -243,6 +399,8 @@ noon): check `times` against each other before showing them there.
 - The solar formulas are from Jean Meeus, _Astronomical Algorithms_, 2nd edition (Willmann-Bell, 1998).
 - The seasonal twilight of the `MoonsightingCommittee` method is the work of Syed Khalid Shaukat
   ([moonsighting.com](https://www.moonsighting.com)).
+- The Umm al-Qura month starts behind the Ramadan rule come from
+  [hijri-converter](https://github.com/dalwadani/hijri-converter) by Dhaifallah Alwadani (MIT).
 - The World Magnetic Model 2025 is produced by NOAA's National Centers for Environmental Information and the
   British Geological Survey, and is in the public domain.
 

@@ -469,3 +469,61 @@ describe('tajweedSpans', () => {
     expect(tajweedSpans(1, 1, '')).toEqual([]);
   });
 });
+
+describe('the options', () => {
+  test.each(REFS)('%s: `only` keeps the rules listed and makes every other letter plain', (ref) => {
+    const [surah, ayah] = refOf(ref);
+    const text = verses[ref];
+    const all = tajweedRules(surah, ayah, text);
+    for (const rule of TAJWEED_RULES) {
+      const one = tajweedRules(surah, ayah, text, { only: [rule] });
+      expect(one.clusters).toEqual(all.clusters);
+      expect(one.rules).toEqual(all.rules.map((found) => (found === rule ? rule : null)));
+      const spans = tajweedSpans(surah, ayah, text, { only: [rule] });
+      expect(spans.map((span) => span.text).join('')).toBe(text);
+      expect(spans.every((span) => span.rule === null || span.rule === rule)).toBe(true);
+    }
+    expect(tajweedRules(surah, ayah, text, { only: TAJWEED_RULES })).toEqual(all);
+    expect(tajweedRules(surah, ayah, text, {})).toEqual(all);
+    expect(tajweedSpans(surah, ayah, text, {})).toEqual(tajweedSpans(surah, ayah, text));
+    expect(tajweedRules(surah, ayah, text, { only: [] }).rules.every((found) => found === null)).toBe(true);
+    expect(tajweedSpans(surah, ayah, text, { only: [] })).toEqual([{ text, rule: null }]);
+  });
+
+  test.each(REFS)('%s: `merge: false` gives each coloured letter its own span and keeps plain text in one piece', (ref) => {
+    const [surah, ayah] = refOf(ref);
+    const text = verses[ref];
+    const { clusters, rules } = tajweedRules(surah, ayah, text);
+    const apart = tajweedSpans(surah, ayah, text, { merge: false });
+    expect(apart.map((span) => span.text).join('')).toBe(text);
+    const coloured = clusters.filter((_, i) => rules[i] !== null);
+    expect(apart.filter((span) => span.rule !== null)).toEqual(
+      coloured.map((c) => ({ text: c.base + c.marks, rule: rules[clusters.indexOf(c)] })),
+    );
+    apart.forEach((span, i) => {
+      if (i > 0 && span.rule === null) expect(apart[i - 1].rule).not.toBeNull();
+    });
+    // Joined again, they are the usual spans.
+    const merged: { text: string; rule: TajweedRule | null }[] = [];
+    for (const span of apart) {
+      const last = merged[merged.length - 1];
+      if (last && last.rule === span.rule) last.text += span.text;
+      else merged.push({ ...span });
+    }
+    expect(merged).toEqual(tajweedSpans(surah, ayah, text));
+    expect(tajweedSpans(surah, ayah, text, { merge: true })).toEqual(tajweedSpans(surah, ayah, text));
+  });
+
+  test('112:2 letter by letter: the hamzat al-wasl and its lam come apart', () => {
+    expect(tajweedSpans(112, 2, verse('112:2'), { merge: false }).map((span) => [span.text.length, span.rule])).toEqual([
+      [1, 'silent'],
+      [1, 'silent'],
+      [6, null],
+      [1, 'silent'],
+      [1, 'silent'],
+      [5, null],
+      [2, 'qalqalah'],
+    ]);
+    expect(tajweedSpans(112, 2, verse('112:2'), { merge: false, only: ['qalqalah'] }).map((span) => span.rule)).toEqual([null, 'qalqalah']);
+  });
+});

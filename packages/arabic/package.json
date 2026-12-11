@@ -1,7 +1,7 @@
 {
   "name": "@istaqem/arabic",
   "version": "0.1.0",
-  "description": "Arabic text helpers: strip diacritics, fold text for search, tell Uthmanic Quran script from ordinary Arabic and split a mixed text into runs for the two fonts. No dependencies.",
+  "description": "Arabic text for apps: strip and test diacritics, unify letter forms, search ignoring tashkeel and highlight the match in the original text, Arabic-Indic and Persian digits, number formatting, plural categories, direction and script detection, grapheme, word and letter counting, and the Quran's Uthmanic script. No dependencies.",
   "license": "MIT",
   "homepage": "https://github.com/istaqem/packages/tree/main/packages/arabic#readme",
   "repository": {
@@ -17,9 +17,18 @@
     "arabic",
     "tashkeel",
     "diacritics",
+    "harakat",
+    "normalize",
+    "search",
+    "highlight",
+    "digits",
+    "arabic-indic",
+    "plural",
+    "rtl",
+    "direction",
+    "grapheme",
     "quran",
     "uthmani",
-    "search",
     "text"
   ],
   "publishConfig": {

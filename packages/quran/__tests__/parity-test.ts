@@ -1,21 +1,29 @@
 /**
  * The package against quran-meta (Hafs), the library it replaces in the Istaqem app: every surah, all 6,236
- * verses, every juz, hizb and quarter, and the sajdah verses. quran-meta is a dev dependency for this file only.
+ * verses, every juz, hizb, quarter, manzil and ruku, and the sajdah verses. quran-meta is a dev dependency for
+ * this file only.
  */
 import {
   type AyahId,
+  type AyahNo,
   findAyahIdBySurah,
   findJuz,
+  findManzil,
+  findRukuByAyahId,
   findRubAlHizb,
   findSurahAyahByAyahId,
   getAyahCountInSurah,
   getAyahMetasForSurah,
   getJuzMeta,
+  getManzilMeta,
   getRubAlHizbMeta,
+  getRukuMeta,
   getSurahMeta,
   type Juz,
+  type Manzil,
   meta,
   type RubAlHizbId,
+  type Ruku,
   SajdaList,
   type Surah,
 } from 'quran-meta/hafs';
@@ -30,10 +38,18 @@ import {
   juzOf,
   juzRange,
   juzStart,
+  MANZIL_COUNT,
+  manzilOf,
+  manzilRange,
+  manzilStart,
   QUARTER_COUNT,
   quarterOf,
   quarterRange,
   quarterStart,
+  RUKU_COUNT,
+  rukuOf,
+  rukuRange,
+  rukuStart,
   sajdahVerses,
   SURAH_COUNT,
   surahInfo,
@@ -55,6 +71,8 @@ describe('parity with quran-meta (Hafs)', () => {
     expect(JUZ_COUNT).toBe(meta.numJuzs);
     expect(HIZB_COUNT).toBe(meta.numHizbs);
     expect(QUARTER_COUNT).toBe(meta.numRubAlHizbs);
+    expect(MANZIL_COUNT).toBe(meta.numManzils);
+    expect(RUKU_COUNT).toBe(meta.numRukus);
   });
 
   it('describes all 114 surahs the same way', () => {
@@ -143,6 +161,35 @@ describe('parity with quran-meta (Hafs)', () => {
       expect(pair(hizbRange(hizb).first)).toEqual(first.first);
       expect(pair(hizbRange(hizb).last)).toEqual(last.last);
     }
+  });
+
+  it('starts and ends all 7 manzil at the same verses', () => {
+    for (let manzil = 1; manzil <= MANZIL_COUNT; manzil++) {
+      const theirs = getManzilMeta(manzil as Manzil);
+      expect(pair(manzilStart(manzil))).toEqual(theirs.first);
+      expect(pair(manzilRange(manzil).first)).toEqual(theirs.first);
+      expect(pair(manzilRange(manzil).last)).toEqual(theirs.last);
+    }
+  });
+
+  it('starts and ends all 556 ruku at the same verses', () => {
+    for (let ruku = 1; ruku <= RUKU_COUNT; ruku++) {
+      const theirs = getRukuMeta(ruku as Ruku);
+      expect(pair(rukuStart(ruku))).toEqual(theirs.first);
+      expect(pair(rukuRange(ruku).first)).toEqual(theirs.first);
+      expect(pair(rukuRange(ruku).last)).toEqual(theirs.last);
+    }
+  });
+
+  it('puts all 6,236 verses in the same manzil and ruku', () => {
+    const different: number[] = [];
+    for (let index = 1; index <= VERSE_COUNT; index++) {
+      const { surah, ayah } = verseAt(index);
+      const same =
+        manzilOf(surah, ayah) === findManzil(surah as Surah, ayah as AyahNo) && rukuOf(surah, ayah) === findRukuByAyahId(index as AyahId);
+      if (!same) different.push(index);
+    }
+    expect(different).toEqual([]);
   });
 
   it('marks the same 15 sajdah verses', () => {

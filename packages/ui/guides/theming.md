@@ -40,50 +40,55 @@ a new object, and every component under it draws again when it does.
 The keys of a `Theme`, what each one draws, and the values of `lightTheme` and `darkTheme`. Colours are any colour
 string React Native accepts; sizes are points.
 
-| Token                           | What it draws                                                                               | Light                  | Dark                    |
-| ------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------- | ----------------------- |
-| `scheme`                        | Which default `createTheme` starts from; for your own code to read                          | `'light'`              | `'dark'`                |
-| `colors.background`             | Your screen behind the components (they never paint it)                                     | `#F6F8F6`              | `#000000`               |
-| `colors.card`                   | The prayer list's card, the Qibla dial                                                      | `#FFFFFF`              | `#1C1C1E`               |
-| `colors.cardBorder`             | The line around the prayer list's card                                                      | `transparent`          | `transparent`           |
-| `colors.text`                   | Prayer names and times, the verse, the legend's words                                       | `#000000`              | `#FFFFFF`               |
-| `colors.textSecondary`          | The Hijri date, Sunrise in the list, the Qibla bearing                                      | `rgba(60,60,67,0.6)`   | `rgba(235,235,245,0.6)` |
-| `colors.textTertiary`           | The east, south and west marks of the Qibla dial                                            | `rgba(60,60,67,0.3)`   | `rgba(235,235,245,0.3)` |
-| `colors.separator`              | The hairlines between rows, the rim of the Qibla dial                                       | `rgba(60,60,67,0.18)`  | `rgba(84,84,88,0.6)`    |
-| `colors.accent`                 | The next-prayer card, the next prayer in the list, the Qibla arrow once you face it         | `#0B7A5E`              | `#34C79A`               |
-| `colors.accentSoft`             | The row behind the next prayer                                                              | `rgba(11,122,94,0.12)` | `rgba(52,199,154,0.16)` |
-| `colors.onAccent`               | Everything written on the next-prayer card                                                  | `#FFFFFF`              | `#00261B`               |
-| `colors.gold`                   | The Qibla arrow while you are turned away                                                   | `#B8860B`              | `#E3B341`               |
-| `colors.danger`                 | The north mark of the Qibla dial                                                            | `#FF3B30`              | `#FF453A`               |
-| `tajweed.maddLazim`             | Necessary madd, 6 counts                                                                    | `#A0001C`              | `#FF5C70`               |
-| `tajweed.maddWajib`             | Obligatory madd, 4 to 5 counts                                                              | `#E2262F`              | `#FF8A7A`               |
-| `tajweed.maddJaiz`              | Permissible madd, 2, 4 or 5 counts                                                          | `#EA7A0C`              | `#FFB45E`               |
-| `tajweed.ghunnah`               | Ghunnah: ikhfa, idgham, iqlab                                                               | `#17913A`              | `#5FD47E`               |
-| `tajweed.silent`                | Letters that are not pronounced                                                             | `#9C9A94`              | `#8E8E93`               |
-| `tajweed.tafkhim`               | Heavy raa                                                                                   | `#1C3D9E`              | `#86A8FF`               |
-| `tajweed.qalqalah`              | Qalqalah                                                                                    | `#2C97D3`              | `#6CCBFF`               |
-| `radii.card`                    | Corners of the prayer list and the next-prayer card                                         | `20`                   | `20`                    |
-| `spacing.xs`                    | Between the lines of the next-prayer card; between the legend's rows                        | `4`                    | `4`                     |
-| `spacing.sm`                    | Between a legend dot and its words; between the Qibla dial and its bearing                  | `8`                    | `8`                     |
-| `spacing.md`                    | Above and below a row of the prayer list; between a name and its time                       | `12`                   | `12`                    |
-| `spacing.lg`                    | At the sides of a row of the prayer list                                                    | `16`                   | `16`                    |
-| `spacing.xl`                    | Inside the next-prayer card                                                                 | `20`                   | `20`                    |
-| `typography.fontFamily.regular` | Ordinary text                                                                               | system font            | system font             |
-| `typography.fontFamily.medium`  | The next prayer in the list, the heading and the name on the card (falls back to `regular`) | system font            | system font             |
-| `typography.fontFamily.bold`    | The countdown (falls back to `regular`)                                                     | system font            | system font             |
-| `typography.fontFamily.arabic`  | Arabic names, the Hijri date and the legend in Arabic (falls back to the three above)       | system font            | system font             |
-| `typography.fontFamily.quran`   | The verse of `TajweedText` (falls back to `arabic`)                                         | system font            | system font             |
-| `typography.fontWeight.regular` | The weight asked of the font for ordinary text                                              | `'400'`                | `'400'`                 |
-| `typography.fontWeight.medium`  | … for emphasised text                                                                       | `'600'`                | `'600'`                 |
-| `typography.fontWeight.bold`    | … for the countdown                                                                         | `'700'`                | `'700'`                 |
-| `typography.fontSize.caption`   | The heading of the next-prayer card                                                         | `12`                   | `12`                    |
-| `typography.fontSize.footnote`  | The Hijri date, the legend, the Qibla bearing                                               | `13`                   | `13`                    |
-| `typography.fontSize.body`      | Rows of the prayer list, the time on the card                                               | `17`                   | `17`                    |
-| `typography.fontSize.title`     | The prayer's name on the card                                                               | `22`                   | `22`                    |
-| `typography.fontSize.display`   | The countdown                                                                               | `40`                   | `40`                    |
-| `typography.fontSize.quran`     | The verse                                                                                   | `26`                   | `26`                    |
-| `typography.lineHeight.text`    | Line height of interface text, as a multiple of its size                                    | `1.35`                 | `1.35`                  |
-| `typography.lineHeight.quran`   | Line height of the verse, as a multiple of its size                                         | `1.9`                  | `1.9`                   |
+| Token                             | What it draws                                                                                        | Light                    | Dark                     |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------ |
+| `scheme`                          | Which default `createTheme` starts from; for your own code to read                                   | `'light'`                | `'dark'`                 |
+| `colors.background`               | Your screen behind the components (they never paint it)                                              | `#F6F8F6`                | `#000000`                |
+| `colors.card`                     | The prayer list's card, the Qibla dial, `Card`, the prayer progress card                             | `#FFFFFF`                | `#1C1C1E`                |
+| `colors.cardBorder`               | The line around a card                                                                               | `transparent`            | `transparent`            |
+| `colors.text`                     | Prayer names and times, the verse, the legend's words, days, the tasbih count, surah names           | `#000000`                | `#FFFFFF`                |
+| `colors.textSecondary`            | The Hijri date, Sunrise in the list, the Qibla bearing, the second line of a surah row               | `rgba(60,60,67,0.6)`     | `rgba(235,235,245,0.6)`  |
+| `colors.textTertiary`             | The east, south and west marks of the Qibla dial, weekday headings, unlit tasbih beads               | `rgba(60,60,67,0.3)`     | `rgba(235,235,245,0.3)`  |
+| `colors.separator`                | The hairlines between rows, the rim of the Qibla dial, `Divider`                                     | `rgba(60,60,67,0.18)`    | `rgba(84,84,88,0.6)`     |
+| `colors.fill`                     | The track of a progress bar                                                                          | `rgba(120,120,128,0.12)` | `rgba(120,120,128,0.24)` |
+| `colors.accent`                   | The next-prayer card, the next prayer in the list, today in the month grid, lit beads, progress      | `#0B7A5E`                | `#34C79A`                |
+| `colors.accentSoft`               | The row behind the next prayer, the chosen day, a surah badge                                        | `rgba(11,122,94,0.12)`   | `rgba(52,199,154,0.16)`  |
+| `colors.onAccent`                 | Everything written on the next-prayer card, today's number in the month grid                         | `#FFFFFF`                | `#00261B`                |
+| `colors.gold`                     | The Qibla arrow while you are turned away, the verse marker, marked days                             | `#B8860B`                | `#E3B341`                |
+| `colors.goldSoft`                 | The wash behind a marked day of the month grid and a gold surah badge                                | `rgba(184,134,11,0.14)`  | `rgba(227,179,65,0.16)`  |
+| `colors.danger`                   | The north mark of the Qibla dial                                                                     | `#FF3B30`                | `#FF453A`                |
+| `tajweed.maddLazim`               | Necessary madd, 6 counts                                                                             | `#A0001C`                | `#FF5C70`                |
+| `tajweed.maddWajib`               | Obligatory madd, 4 to 5 counts                                                                       | `#E2262F`                | `#FF8A7A`                |
+| `tajweed.maddJaiz`                | Permissible madd, 2, 4 or 5 counts                                                                   | `#EA7A0C`                | `#FFB45E`                |
+| `tajweed.ghunnah`                 | Ghunnah: ikhfa, idgham, iqlab                                                                        | `#17913A`                | `#5FD47E`                |
+| `tajweed.silent`                  | Letters that are not pronounced                                                                      | `#9C9A94`                | `#8E8E93`                |
+| `tajweed.tafkhim`                 | Heavy raa                                                                                            | `#1C3D9E`                | `#86A8FF`                |
+| `tajweed.qalqalah`                | Qalqalah                                                                                             | `#2C97D3`                | `#6CCBFF`                |
+| `radii.card`                      | Corners of the cards                                                                                 | `20`                     | `20`                     |
+| `radii.cell`                      | Corners of a day of the month grid                                                                   | `10`                     | `10`                     |
+| `spacing.xs`                      | Between the lines of the next-prayer card; between the legend's rows                                 | `4`                      | `4`                      |
+| `spacing.sm`                      | Between a legend dot and its words; between the Qibla dial and its bearing; inside the progress card | `8`                      | `8`                      |
+| `spacing.md`                      | Above and below a row; between the parts of a row                                                    | `12`                     | `12`                     |
+| `spacing.lg`                      | At the sides of a row; inside `Card`                                                                 | `16`                     | `16`                     |
+| `spacing.xl`                      | Inside the next-prayer card                                                                          | `20`                     | `20`                     |
+| `typography.fontFamily.regular`   | Ordinary text                                                                                        | system font              | system font              |
+| `typography.fontFamily.medium`    | The next prayer in the list, the heading and the name on the card (falls back to `regular`)          | system font              | system font              |
+| `typography.fontFamily.bold`      | The countdown (falls back to `regular`)                                                              | system font              | system font              |
+| `typography.fontFamily.arabic`    | Arabic names, the Hijri date and the legend in Arabic (falls back to the three above)                | system font              | system font              |
+| `typography.fontFamily.quran`     | The verse of `TajweedText`, the verse marker, a surah's Arabic name (falls back to `arabic`)         | system font              | system font              |
+| `typography.fontWeight.regular`   | The weight asked of the font for ordinary text                                                       | `'400'`                  | `'400'`                  |
+| `typography.fontWeight.medium`    | … for emphasised text                                                                                | `'600'`                  | `'600'`                  |
+| `typography.fontWeight.bold`      | … for the countdown                                                                                  | `'700'`                  | `'700'`                  |
+| `typography.fontSize.caption`     | The heading of the next-prayer card, weekday headings                                                | `12`                     | `12`                     |
+| `typography.fontSize.footnote`    | The Hijri date, the legend, the Qibla bearing                                                        | `13`                     | `13`                     |
+| `typography.fontSize.subheadline` | The words under the tasbih count, the number in a surah badge                                        | `15`                     | `15`                     |
+| `typography.fontSize.callout`     | The days of the month grid                                                                           | `16`                     | `16`                     |
+| `typography.fontSize.body`        | Rows of the prayer list, the time on the card, a surah's name                                        | `17`                     | `17`                     |
+| `typography.fontSize.title`       | The prayer's name on the card, `Title`, a surah's Arabic name                                        | `22`                     | `22`                     |
+| `typography.fontSize.display`     | The countdown; the tasbih count is 1.9 times this                                                    | `40`                     | `40`                     |
+| `typography.fontSize.quran`       | The verse                                                                                            | `26`                     | `26`                     |
+| `typography.lineHeight.text`      | Line height of interface text, as a multiple of its size                                             | `1.35`                   | `1.35`                   |
+| `typography.lineHeight.quran`     | Line height of the verse, as a multiple of its size                                                  | `1.9`                    | `1.9`                    |
 
 Corners, spacing and type are the same in both defaults; only colours differ. A font family left unset is the
 system font.
@@ -149,8 +154,12 @@ Providers nest. An inner provider given a few changes lays them over the theme o
 own part of the screen only.
 
 ```tsx
+import { tajweedSpans } from '@istaqem/tajweed';
 import { TajweedLegend, TajweedText, ThemeProvider } from '@istaqem/ui';
 import { View } from 'react-native';
+
+// Surah al-Ikhlas, verse 2, cut into its coloured runs once.
+const spans = tajweedSpans(112, 2, 'ٱللَّهُ ٱلصَّمَدُ');
 
 // A key re-tuned for red-green colour blindness, for the reader only.
 const deutan = { tajweed: { maddLazim: '#7B0F55', maddWajib: '#B70A10', maddJaiz: '#DA7000', ghunnah: '#1C7C5B' } };
@@ -160,7 +169,7 @@ export default function Reader({ colourBlind }: { colourBlind: boolean }) {
   return (
     <ThemeProvider theme={colourBlind ? deutan : unchanged}>
       <View style={{ gap: 16 }}>
-        <TajweedText surah={112} ayah={2} text={'ٱللَّهُ ٱلصَّمَدُ'} />
+        <TajweedText spans={spans} />
         <TajweedLegend />
       </View>
     </ThemeProvider>
@@ -173,26 +182,39 @@ export default function Reader({ colourBlind }: { colourBlind: boolean }) {
 Every part of every component takes a style, which goes over the theme. Use it for a one-off; reach for the theme
 when the change should hold everywhere.
 
-| Component         | Its parts                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------ |
-| `PrayerTimesList` | `style` (the card), `rowStyle`, `nextRowStyle`, `labelStyle`, `timeStyle`, `nextTextStyle` |
-| `NextPrayerCard`  | `style` (the card), `titleStyle`, `nameStyle`, `timeStyle`, `countdownStyle`               |
-| `HijriDateText`   | `style`, and every other prop of `Text`                                                    |
-| `TajweedText`     | `style`, `ruleStyles` (a style per tajweed rule), and every other prop of `Text`           |
-| `TajweedLegend`   | `style`, `rowStyle`, `swatchStyle`, `labelStyle`                                           |
-| `QiblaArrow`      | `style`, `dialStyle`, `needleStyle`, `labelStyle`                                          |
+| Component                               | Its parts                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `PrayerTimesList`                       | `style` (the card), `rowStyle`, `nextRowStyle`, `labelStyle`, `timeStyle`, `nextTextStyle` |
+| `NextPrayerCard`                        | `style` (the card), `titleStyle`, `nameStyle`, `timeStyle`, `countdownStyle`               |
+| `HijriDateText`                         | `style`, and every other prop of `Text`                                                    |
+| `TajweedText`                           | `style`, `ruleStyles` (a style per tajweed rule), and every other prop of `Text`           |
+| `TajweedLegend`                         | `style`, `rowStyle`, `swatchStyle`, `labelStyle`                                           |
+| `QiblaArrow`                            | `style`, `dialStyle`, `needleStyle`, `labelStyle`                                          |
+| `PrayerProgress`                        | `style` (the card), `nameStyle`, `countdownStyle`, `barStyle`, `detailStyle`               |
+| `HijriMonthGrid`                        | `style`, `weekdayStyle`, `dayStyle`, `dayTextStyle`, `dayNoteStyle`                        |
+| `TasbihCounter`                         | `style`, `beadStyle`, `litBeadStyle`, `countStyle`, `captionStyle`                         |
+| `SurahRow`                              | `style`, `nameStyle`, `detailStyle`, `arabicNameStyle`                                     |
+| `SurahBadge`                            | `style`, `textStyle`                                                                       |
+| `VerseMarker`                           | `style`, and every other prop of `Text`                                                    |
+| `Card`, `Row`, `Divider`, `ProgressBar` | `style`, and every other prop of `View` (`Row` also has `contentStyle`)                    |
+| `Title`                                 | `style`, and every other prop of `Text`                                                    |
 
 ```tsx
-import type { DayTimes, PrayerKey } from '@istaqem/prayer';
-import { NextPrayerCard, PrayerTimesList, TajweedText } from '@istaqem/ui';
+import { NextPrayerCard, type PrayerKey, PrayerTimesList, type TajweedSpan, TajweedText } from '@istaqem/ui';
 import { View } from 'react-native';
 
-export default function OneOffs({ day, next }: { day: DayTimes; next: { key: PrayerKey; time: Date } }) {
+interface Props {
+  times: Record<PrayerKey, Date>;
+  next: { key: PrayerKey; time: Date };
+  spans: TajweedSpan[];
+}
+
+export default function OneOffs({ times, next, spans }: Props) {
   return (
     <View style={{ gap: 16 }}>
       {/* A flat list with no card around it, and a bold next prayer. */}
       <PrayerTimesList
-        times={day.times}
+        times={times}
         next={next.key}
         style={{ backgroundColor: 'transparent', borderRadius: 0 }}
         rowStyle={{ paddingHorizontal: 0 }}
@@ -202,7 +224,7 @@ export default function OneOffs({ day, next }: { day: DayTimes; next: { key: Pra
       {/* A dark card with an amber countdown. */}
       <NextPrayerCard next={next} style={{ backgroundColor: '#0F172A' }} countdownStyle={{ color: '#FBBF24' }} />
       {/* Silent letters faded instead of grey; the verse centred. */}
-      <TajweedText surah={112} ayah={2} text={'ٱللَّهُ ٱلصَّمَدُ'} style={{ textAlign: 'center' }} ruleStyles={{ silent: { opacity: 0.45 } }} />
+      <TajweedText spans={spans} style={{ textAlign: 'center' }} ruleStyles={{ silent: { opacity: 0.45 } }} />
     </View>
   );
 }
@@ -263,42 +285,55 @@ joining of letters where the colour changes inside a word.
 
 ## Right to left
 
-- `lang="ar"` on `PrayerTimesList`, `NextPrayerCard` and `TajweedLegend` lays that component out right to left
+- `lang="ar"` on `PrayerTimesList`, `NextPrayerCard`, `PrayerProgress`, `HijriMonthGrid` and `TajweedLegend` lays
+  that component out right to left
   and uses the `arabic` font, whatever the app's direction: an Arabic card inside an English app reads correctly.
 - In any other language the components follow the app. In an app laid out right to left (`I18nManager.isRTL`, or
   `dir="rtl"` on the web) they mirror by themselves: their styles only use start and end, never left and right.
 - `direction="rtl"` or `direction="ltr"` forces one, e.g. for Persian or Urdu words passed through `labels`.
 - `TajweedText` is always written right to left, and so is `HijriDateText` in Arabic.
-- `QiblaArrow` never mirrors: east stays on the right of a compass.
+- `ProgressBar` fills from the start side, and `Row` puts `leading` at the start side: both mirror.
+- `QiblaArrow` and `TasbihCounter` never mirror: east stays on the right of a compass, and the beads light up
+  clockwise.
 
 ```tsx
-import type { DayTimes } from '@istaqem/prayer';
-import { PrayerTimesList } from '@istaqem/ui';
+import { type PrayerKey, PrayerTimesList } from '@istaqem/ui';
 
 const urdu = { fajr: 'فجر', sunrise: 'طلوع آفتاب', dhuhr: 'ظہر', asr: 'عصر', maghrib: 'مغرب', isha: 'عشاء' };
 
-export default function UrduTimes({ day }: { day: DayTimes }) {
-  return <PrayerTimesList times={day.times} labels={urdu} direction="rtl" labelStyle={{ fontFamily: 'NotoNastaliqUrdu' }} />;
+export default function UrduTimes({ times }: { times: Record<PrayerKey, Date> }) {
+  return <PrayerTimesList times={times} labels={urdu} direction="rtl" labelStyle={{ fontFamily: 'NotoNastaliqUrdu' }} />;
 }
 ```
 
 ## Your own components in the same theme
 
-`useTheme()` returns the theme in force where it is called, so the rest of your screen can match.
+`useTheme()` returns the theme in force where it is called, so the rest of your screen can match. `Card`,
+`Title`, `Row` and `Divider` are the pieces the package's own components are made of, and `textStyle` gives any
+`Text` of yours the theme's font, size and line.
 
 ```tsx
-import { useTheme } from '@istaqem/ui';
+import { Card, Divider, Row, textStyle, Title, useTheme } from '@istaqem/ui';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 export default function Section({ title, children }: { title: string; children?: ReactNode }) {
-  const { colors, spacing, typography } = useTheme();
+  const theme = useTheme();
+  const { colors, spacing } = theme;
   return (
     <View style={{ gap: spacing.sm, padding: spacing.lg, backgroundColor: colors.background }}>
-      <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize.footnote, fontFamily: typography.fontFamily.medium }}>
+      <Title size="footnote" tone="secondary">
         {title}
-      </Text>
-      {children}
+      </Title>
+      <Card flush>
+        <Row trailing={<Text style={[textStyle(theme, 'body'), { color: colors.textSecondary }]}>Hafs</Text>}>
+          <Title size="body" weight="regular">
+            Reading
+          </Title>
+        </Row>
+        <Divider inset />
+        {children}
+      </Card>
     </View>
   );
 }
@@ -309,7 +344,8 @@ export default function Section({ title, children }: { title: string; children?:
 A brand with a deep emerald, a gold second colour, square-ish cards and a serif face, in light and dark.
 
 ```tsx
-import { currentAndNext, defaultMethodFor } from '@istaqem/prayer';
+import { hijriFor } from '@istaqem/hijri';
+import { currentAndNext, defaultMethodFor, qiblaBearing } from '@istaqem/prayer';
 import {
   createTheme,
   darkTheme,
@@ -363,16 +399,17 @@ const emeraldNight = createTheme(
 const makkah = { latitude: 21.4225, longitude: 39.8262, country: 'SA', timeZone: 'Asia/Riyadh' };
 const algiers = { latitude: 36.7538, longitude: 3.0588 };
 const settings = { ...defaultMethodFor(makkah.country), highLatitude: 'auto' as const };
+const qibla = qiblaBearing(algiers);
 
 function Screen() {
   const { colors, spacing } = useTheme();
   const [live, setLive] = useState(() => currentAndNext(makkah, settings));
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }}>
-      <HijriDateText style={{ color: colors.gold }} />
+      <HijriDateText date={hijriFor(new Date())} style={{ color: colors.gold }} />
       <NextPrayerCard next={live.next} timeZone={makkah.timeZone} onElapsed={() => setLive(currentAndNext(makkah, settings))} />
       <PrayerTimesList times={live.today.times} next={live.next.key} timeZone={makkah.timeZone} />
-      <QiblaArrow place={algiers} />
+      <QiblaArrow bearing={qibla} />
     </ScrollView>
   );
 }
@@ -393,7 +430,8 @@ What changed, and why:
 - `accent` and `onAccent` go together: the next-prayer card is `accent` with `onAccent` written on it. A dark
   accent wants a light `onAccent`, and the pale accent of the dark theme a dark one.
 - `accentSoft` is the accent at 10 to 16% opacity: the row behind the next prayer.
-- `gold` is the Qibla arrow until you face the Kaaba; `useTheme()` also lends it to the Hijri date here.
+- `gold` is the Qibla arrow until you face the Kaaba; `useTheme()` also lends it to the Hijri date here. When you
+  change it, change `goldSoft` (the wash behind a marked day of `HijriMonthGrid`) with it.
 - `cardBorder` gives the list a hairline the defaults do not have.
 - The shape (corners and type) is shared by both themes, so it is written once and spread into each.
 
@@ -426,7 +464,7 @@ export interface Tokens {
   font: { body: string; bodyStrong: string; heading: string };
 }
 
-/** A six-digit hex colour with an opacity, for the wash behind the next prayer. */
+/** A six-digit hex colour with an opacity, for the washes: behind the next prayer, behind a marked day. */
 const alpha = (hex: string, opacity: number) =>
   hex +
   Math.round(opacity * 255)
@@ -442,6 +480,7 @@ export function toUiTheme(tokens: Tokens): Theme {
         card: palette.surface,
         cardBorder: palette.outline,
         separator: palette.outline,
+        fill: alpha(palette.inkMuted, 0.12),
         text: palette.ink,
         textSecondary: palette.inkMuted,
         textTertiary: palette.inkFaint,
@@ -449,9 +488,10 @@ export function toUiTheme(tokens: Tokens): Theme {
         accentSoft: alpha(palette.primary, 0.12),
         onAccent: palette.onPrimary,
         gold: palette.warning,
+        goldSoft: alpha(palette.warning, 0.14),
         danger: palette.error,
       },
-      radii: { card: tokens.radius.medium },
+      radii: { card: tokens.radius.medium, cell: tokens.radius.medium / 2 },
       spacing: { xs: tokens.space(1), sm: tokens.space(2), md: tokens.space(3), lg: tokens.space(4), xl: tokens.space(5) },
       typography: {
         fontFamily: { regular: tokens.font.body, medium: tokens.font.bodyStrong, bold: tokens.font.heading },

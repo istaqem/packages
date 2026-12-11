@@ -1,19 +1,14 @@
 /** TajweedText and TajweedLegend (src/TajweedText.tsx): the coloured runs of a verse and the key to the colours. */
-import { TAJWEED_RULES, tajweedSpans } from '@istaqem/tajweed';
-import { createTheme, darkTheme, lightTheme, TAJWEED_RULE_NAMES, TajweedLegend, TajweedText, ThemeProvider } from '../src';
+import { createTheme, darkTheme, lightTheme, TAJWEED_RULE_NAMES, TAJWEED_RULES, TajweedLegend, TajweedText, ThemeProvider } from '../src';
+import { SPANS, VERSE } from './support/fixtures';
 import { childOf, render, styleOf, textOf } from './support/render';
-
-// Surah al-Ikhlas, verse 2, in the KFGQPC Uthmanic Hafs text.
-const VERSE = 'ٱللَّهُ ٱلصَّمَدُ';
 
 describe('TajweedText', () => {
   test('one Text for the verse, with a nested Text for each coloured run and plain strings between', () => {
-    const view = render(<TajweedText surah={112} ayah={2} text={VERSE} />);
+    const view = render(<TajweedText spans={SPANS} />);
     const verse = view.top();
     expect(verse.type).toBe('Text');
     expect(textOf(verse)).toBe(VERSE);
-    const spans = tajweedSpans(112, 2, VERSE);
-    expect(spans.map((span) => span.rule)).toEqual(['silent', null, 'silent', null, 'qalqalah']);
     expect(verse.children.map((child) => (typeof child === 'string' ? null : styleOf(child).color))).toEqual([
       lightTheme.tajweed.silent,
       null,
@@ -21,11 +16,11 @@ describe('TajweedText', () => {
       null,
       lightTheme.tajweed.qalqalah,
     ]);
-    expect(verse.children.map(textOf)).toEqual(spans.map((span) => span.text));
+    expect(verse.children.map(textOf)).toEqual(SPANS.map((span) => span.text));
   });
 
   test('written right to left in the ink of the theme, at the Quran size, and announced as Arabic', () => {
-    const view = render(<TajweedText surah={112} ayah={2} text={VERSE} />);
+    const view = render(<TajweedText spans={SPANS} />);
     expect(styleOf(view.top())).toEqual({ fontWeight: '400', fontSize: 26, lineHeight: 50, writingDirection: 'rtl', color: '#000000' });
     expect(view.top().props.accessibilityLanguage).toBe('ar');
   });
@@ -42,7 +37,7 @@ describe('TajweedText', () => {
     });
     const view = render(
       <ThemeProvider theme={theme}>
-        <TajweedText surah={112} ayah={2} text={VERSE} />
+        <TajweedText spans={SPANS} />
       </ThemeProvider>,
     );
     expect(styleOf(view.top())).toMatchObject({ fontFamily: 'KFGQPC Hafs', fontSize: 30, lineHeight: 60, color: '#FFFFFF' });
@@ -55,7 +50,7 @@ describe('TajweedText', () => {
       styleOf(
         render(
           <ThemeProvider theme={{ typography: { fontFamily } }}>
-            <TajweedText surah={112} ayah={2} text={VERSE} />
+            <TajweedText spans={SPANS} />
           </ThemeProvider>,
         ).top(),
       ).fontFamily;
@@ -65,9 +60,7 @@ describe('TajweedText', () => {
   });
 
   test('a rule takes a style of its own over its colour', () => {
-    const view = render(
-      <TajweedText surah={112} ayah={2} text={VERSE} ruleStyles={{ silent: { opacity: 0.4 }, qalqalah: { color: '#0000FF' } }} />,
-    );
+    const view = render(<TajweedText spans={SPANS} ruleStyles={{ silent: { opacity: 0.4 }, qalqalah: { color: '#0000FF' } }} />);
     const runs = view.top().children.flatMap((child) => (typeof child === 'string' ? [] : [styleOf(child)]));
     expect(runs).toEqual([
       { color: lightTheme.tajweed.silent, opacity: 0.4 },
@@ -78,23 +71,17 @@ describe('TajweedText', () => {
 
   test('its own style goes over the theme’s, and Text props are passed on', () => {
     const view = render(
-      <TajweedText
-        surah={112}
-        ayah={2}
-        text={VERSE}
-        style={{ fontSize: 34, textAlign: 'center' }}
-        selectable
-        accessibilityLanguage="ar-SA"
-      />,
+      <TajweedText spans={SPANS} style={{ fontSize: 34, textAlign: 'center' }} selectable accessibilityLanguage="ar-SA" />,
     );
     expect(styleOf(view.top())).toMatchObject({ fontSize: 34, textAlign: 'center', writingDirection: 'rtl' });
     expect(view.top().props).toMatchObject({ selectable: true, accessibilityLanguage: 'ar-SA' });
   });
 
   test('a verse with nothing to colour is plain text; another verse replaces it', () => {
-    const view = render(<TajweedText surah={1} ayah={1} text="abc" />);
+    const view = render(<TajweedText spans={[{ text: 'abc', rule: null }]} />);
     expect(view.top().children).toEqual(['abc']);
-    view.rerender(<TajweedText surah={112} ayah={2} text={VERSE} />);
+    expect(render(<TajweedText spans={[]} />).top().children).toEqual([]);
+    view.rerender(<TajweedText spans={SPANS} />);
     expect(textOf(view.top())).toBe(VERSE);
     expect(view.top().children).toHaveLength(5);
   });
